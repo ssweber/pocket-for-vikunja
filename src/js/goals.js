@@ -159,7 +159,8 @@ export function streakDays(goal, finished, all, now = new Date()) {
   return n + (goal.days.includes(weekday(t0)) && dayKey(t0) >= since && met(t0) ? 1 : 0);
 }
 /* A streak of `n` days as words: "3 days in a row", and from two weeks' worth of the goal's days (10 for Mon–Fri) "2
-   weeks in a row". A streak under 3 days isn't shown, so this is ''. */
+   weeks in a row". A streak under 3 days isn't shown, so this is ''. A broken streak disappears without a message,
+   because showing one makes people give up. */
 export function streakText(n, goal) {
   const week = goal.days.length;
   return n < 3 ? '' : n < 2 * week ? GOAL.days(n) : GOAL.weeks(Math.floor(n / week));
