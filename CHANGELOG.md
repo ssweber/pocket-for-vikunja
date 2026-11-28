@@ -12,6 +12,30 @@ What changed in each release of Pocket. Versions follow [semantic versioning](ht
 release that adds a feature or changes what Pocket writes into Vikunja is a new 0.x.0, and a release with only fixes
 is a new 0.x.y.
 
+## 0.9.0 (2026-11-28)
+
+### Added
+
+- A template can have a goal: how many checklists to finish a day, on which weekdays. Its row on Checklists shows
+  the week and the streak, and **Copy goals** copies the week with the time each checklist was finished
+  ([guide](docs/guide.md#checklists)).
+- When a tap hits a bug in Pocket, a message says so and offers Reload, instead of the tap doing nothing. **Copy
+  error details** in the account sheet copies the details for a bug report, and nothing is sent anywhere
+  ([guide](docs/guide.md#troubleshooting)).
+
+### Changed
+
+- Pressing Enter straight after `@`, `+` or `*` takes the suggestion marked ↵, instead of sending the task.
+- **Start** in a template's Start sheet sits above the steps, so a long template needs no scrolling to start.
+
+### Fixed
+
+- After an update, Pocket waits to reload until no finger is on the screen and no row is open on Delete. It also
+  replaces the icons and app manifest it saved for offline use.
+- Signing out while Pocket reloads the project list no longer leaves the projects saved on the phone.
+- A subtask no longer shows its deleted parent again after Pocket reloads.
+- Renewing the sign-in gives up after 20 seconds on a stalled connection, so Vikunja's own tabs don't wait on it.
+
 ## 0.8.0 (2026-11-25)
 
 ### Added

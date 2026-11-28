@@ -2268,3 +2268,30 @@ test('the outbox empties once every op waiting for the lock has had its turn', a
     await w.close();
   }
 });
+
+/* A line under step 3 is made, but its link to step 3 comes back unknown, and the phone keeps its copy naming step 3.
+   Step 3 is deleted after a reload, while the line's copy is still only on the phone. As the page is hidden, the
+   line's copy is read without step 3, and that copy must be saved, since the next reload forgets the delete. */
+test('a copy read from the phone without a task deleted since is saved again', async t => {
+  const w = await open(t.mock.timers);
+  try {
+    for (const c of [
+      new Queue('add', 3),
+      new Send(false),
+      new Answer('arrives', 0),
+      new Queue('delete, with no Restore', 3),
+      new Answer('unknown', 0),
+      new Reload(false),
+      new Send(false),
+      new Answer('arrives', 0),
+      new Reload(false),
+      new Sweep([]),
+    ]) {
+      assert.ok(c.check(w.model), `${c} can run`);
+      await c.run(w.model, w);
+    }
+    await drain(w, [0]);
+  } finally {
+    await w.close();
+  }
+});

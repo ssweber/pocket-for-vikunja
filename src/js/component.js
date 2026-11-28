@@ -9,6 +9,7 @@ import { runTitle } from './sync.js';
 import { NO_SIGN_IN, titleParts } from './messages.js';
 import { isMovedGap, rowGestures, RUN_ROW, SHEET_ROW } from './lists.js';
 import { quarterOn, QUARTERS } from './progress.js';
+import { GOAL_MAX } from './goals.js';
 import core from './app/core.js';
 import auth from './app/auth.js';
 import views from './app/views.js';
@@ -30,6 +31,7 @@ import lines from './app/lines.js';
 import leaving from './app/leaving.js';
 import sharing from './app/sharing.js';
 import cards from './app/cards.js';
+import errors from './app/errors.js';
 import throwing from './app/throw.js';
 
 // The markup's Alpine expressions use these by name, so main.js makes them globals.
@@ -41,6 +43,7 @@ export const globals = {
   durText,
   fmtSize,
   fromLocalInput,
+  GOAL_MAX,
   grow,
   INSTALLED,
   isMovedGap,
@@ -219,6 +222,7 @@ export const parts = [
   sharing,
   cards,
   throwing,
+  errors,
 ];
 export const pocket = () => {
   const component = core();
