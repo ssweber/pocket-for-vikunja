@@ -616,7 +616,12 @@ function restore(c, ids = null) {
     .map(id => saved.get('task.' + id))
     .filter(Boolean);
   if (list.length) c.change(w => w.read(list, SAVED, 0));
-  for (const t of list) unsaved.delete(t.id); // the phone has them as they are
+  /* The phone has them as they are, unless the read changed one, as it takes out a task deleted in this session. That
+     copy stays unsaved, or the phone would keep naming the deleted task after a reload, which forgets the delete. */
+  for (const t of list) {
+    const k = copies.get(t.id);
+    if (!k || Object.keys(t).every(f => k[f] === t[f])) unsaved.delete(t.id);
+  }
 }
 /* Keep on the phone the copies of tasks `ids`, and no others. A copy the phone has that this tab doesn't stays, since
    another tab may have kept it after this tab read the phone's list. */
