@@ -1228,8 +1228,8 @@ try {
     if (!(await read()).done) throw new Error("Close didn't complete the parent");
     await later(3000);
     await expect(card).toHaveCount(0);
-    const instead = page.getByRole('button', { name: /^Add a task to .* instead$/ });
-    if (await instead.isVisible()) await instead.click();
+    // Once the closed parent has left, the add box goes back to the bottom by itself. Clicking "instead" here raced it.
+    await expect(page.getByRole('button', { name: /^Add a task to .* instead$/ })).toBeHidden();
     await page.evaluate(() => {
       location.hash = '#/today';
     });
