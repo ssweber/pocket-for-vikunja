@@ -12,6 +12,13 @@ What changed in each release of Pocket. Versions follow [semantic versioning](ht
 release that adds a feature or changes what Pocket writes into Vikunja is a new 0.x.0, and a release with only fixes
 is a new 0.x.y.
 
+## Unreleased
+
+### Added
+
+- A checklist step can ask for a photo. **Take a photo** opens the camera, and the photo is saved to the step under
+  the ask's label and the time, as in `Fridge seal 2026-11-28 07-42.jpg` ([guide](docs/guide.md#asks)).
+
 ## 0.9.0 (2026-11-28)
 
 ### Added

@@ -572,12 +572,13 @@ export default {
               ? fmtTime(new Date(doneAt))
               : new Date(doneAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))
           : '';
+      const title = parseStep(s.title).title;
       return {
         id: s.id,
         i,
-        title: parseStep(s.title).title,
+        title,
         description: notesOnly(s.description),
-        ...stepAnswers(s, me),
+        ...stepAnswers(s, me, this.waitingByTask.get(s.id), title),
         attachments: s.attachments,
         done,
         skipped,

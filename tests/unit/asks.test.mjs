@@ -21,7 +21,9 @@ import {
   rangeText,
   readAnswers,
   asksText,
+  photoName,
   savedValue,
+  stepAnswers,
 } from '../../src/js/asks.js';
 
 const ask = text => parseAsk(text);
@@ -283,6 +285,83 @@ test("a checklist step's row shows its asks until one is answered, then its answ
   );
   assert.equal(asksText(asksOf(['pocket:ask number °C']).asks), 'Asks: a number');
   assert.deepEqual(askMeta({ asks: [], done: true }), []);
+});
+
+test("a photo ask's file is named for its label, or the step's title, and the time it was taken", () => {
+  assert.deepEqual(ask('Fridge seal: photo'), { label: 'Fridge seal', key: 'fridge seal', type: 'photo' });
+  assert.deepEqual(askLines([{ label: 'Fridge seal', type: 'photo', unit: '', low: '', high: '', options: '' }]), [
+    { line: 'pocket:ask Fridge seal: photo' },
+  ]);
+  assert.equal(asksText(asksOf(['pocket:ask photo']).asks), 'Asks: a photo');
+  const at = new Date(2026, 10, 28, 7, 5);
+  assert.equal(
+    photoName(ask('Fridge seal: photo'), 'Check', { name: 'image.JPG' }, at),
+    'Fridge seal 2026-11-28 07-05.jpg',
+  );
+  assert.equal(
+    photoName(ask('photo'), 'Till / float', { name: 'blob', type: 'image/png' }, at),
+    'Till - float 2026-11-28 07-05.png',
+  );
+});
+
+test("a photo ask's answer is the newest file named for it, a photo waiting to upload first, and never a comment", () => {
+  const me = { id: 1, name: 'Alex' },
+    file = (id, name, created, by = { id: 2, name: 'Jamie' }) => ({ id, file: { name }, created, created_by: by }),
+    step = {
+      id: 7,
+      title: 'Check the fridge',
+      description: '<p>pocket:ask Fridge seal: photo</p><p>pocket:ask Temp: number</p>',
+      attachments: [
+        file(1, 'Fridge seal.jpg', '2026-11-28T06:00:00Z'),
+        file(2, 'fridge seal 2026-11-28 07-05.jpg', '2026-11-28T07:05:00Z', me),
+        file(3, 'Fridge seal 2026-11-28 07-01.jpg', '2026-11-28T07:01:00Z'),
+        file(4, 'Fridge seal extra 2026-11-28 07-09.jpg', '2026-11-28T07:09:00Z'),
+      ],
+      comments: [{ id: 9, comment: '<p>Fridge seal: fine</p><p>pocket:answer</p>', author: { id: 2 }, created: '' }],
+    };
+  const { answers } = stepAnswers(step, me);
+  assert.deepEqual(answers['fridge seal'], {
+    text: 'Photo',
+    id: 2,
+    author: 'Alex',
+    mine: true,
+    created: '2026-11-28T07:05:00Z',
+  });
+  assert.equal(answers.temp, undefined, 'the comment names no ask that records text');
+  const waiting = [{ name: 'Fridge seal 2026-11-28 07-30.jpg', at: '2026-11-28T07:30:00Z', entry: 'e1' }];
+  assert.deepEqual(stepAnswers(step, me, waiting).answers['fridge seal'], {
+    text: 'Photo',
+    mine: true,
+    created: '2026-11-28T07:30:00Z',
+    waiting: 'e1',
+  });
+  const one = {
+    ...step,
+    description: '<p>pocket:ask photo</p>',
+    attachments: [file(5, 'Check the fridge 2026-11-28 07-40.jpeg', '')],
+  };
+  assert.equal(stepAnswers(one, me).answers[''].id, 5, "an unlabelled photo ask's files are named for the step");
+  const two = {
+    ...step,
+    description: '<p>pocket:ask Fridge: photo</p><p>pocket:ask Fridge seal: photo</p>',
+    attachments: [file(6, 'Fridge 2026-11-28 07-50.jpg', '2026-11-28T07:50:00Z'), step.attachments[2]],
+  };
+  assert.deepEqual(
+    Object.entries(stepAnswers(two, me).answers).map(([k, v]) => [k, v.id]),
+    [
+      ['fridge', 6],
+      ['fridge seal', 3],
+    ],
+    'each photo ask takes only the files named for its own label',
+  );
+  const { asks } = asksOf(['pocket:ask Fridge seal: photo']);
+  assert.deepEqual(askMeta({ asks, answers: { 'fridge seal': { text: 'Photo' } }, done: true }), [
+    { key: 'ans0', cls: 'ans', icon: 'camera', text: 'Fridge seal' },
+  ]);
+  assert.deepEqual(
+    askMeta({ asks, answers: {}, done: true }).map(m => m.text),
+    ['Fridge seal not recorded'],
+  );
 });
 
 // A step on a checklist's card that asks for Temp and Seal, with Temp answered 4 °C by someone else.

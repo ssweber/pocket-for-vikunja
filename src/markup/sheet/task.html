@@ -52,7 +52,7 @@
             <template x-if="canEdit"><button type="button" class="icon-btn plain ask-x" :aria-label="'Remove the ask ' + (r.label || i + 1)" @click="dropAskRow(i)"><svg class="i"><use href="#i-close"/></svg></button></template>
             <label class="field ask-name"><span x-text="sheet.asksEdit.rows.length === 1 ? 'Label, optional for a step’s only ask' : 'Label'"></span><input x-model="r.label" :disabled="!canEdit" :placeholder="sheet.asksEdit.rows.length === 1 ? (tplStep?.title || sheetTask.title) : ''"></label>
             <div class="seg" role="group" aria-label="What it records">
-              <template x-for="ty in [['number', 'Number'], ['yes-no', 'Yes or no'], ['choice', 'Choice'], ['text', 'Text']]" :key="ty[0]"><button type="button" :disabled="!canEdit" :aria-pressed="String(r.type === ty[0])" @click="r.type = ty[0]" x-text="ty[1]"></button></template>
+              <template x-for="ty in [['number', 'Number'], ['yes-no', 'Yes or no'], ['choice', 'Choice'], ['text', 'Text'], ['photo', 'Photo']]" :key="ty[0]"><button type="button" :disabled="!canEdit" :aria-pressed="String(r.type === ty[0])" @click="r.type = ty[0]" x-text="ty[1]"></button></template>
             </div>
             <template x-if="r.type === 'number'"><div class="ask-pair">
               <label class="field"><span>Unit</span><input x-model="r.unit" :disabled="!canEdit"></label>

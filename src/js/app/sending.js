@@ -585,7 +585,8 @@ export default {
       const id = e.taskId;
       if (id)
         for (const f of e.files || [])
-          if (!f.sent && !this.dropping.includes(f.key)) m.set(id, [...(m.get(id) || []), { ...f, entry: e.id }]);
+          if (!f.sent && !this.dropping.includes(f.key))
+            m.set(id, [...(m.get(id) || []), { ...f, entry: e.id, at: e.at }]);
     }
     return m;
   },

@@ -35,6 +35,11 @@
         <option value="" :selected="!askDraft(runView.step, a)">Pick one</option>
         <template x-for="o in a.options" :key="o"><option :value="o" :selected="askDraft(runView.step, a) === o" x-text="o"></option></template>
       </select></template>
+      <!-- A photo ask opens the camera, and the photo uploads at once, so it never waits for Save. -->
+      <template x-if="a.type === 'photo'"><label class="btn ghost block answer-photo" :class="{off: askLocked || !attachmentsOn}">
+        <svg class="i"><use href="#i-camera"/></svg><span x-text="runView.step.answers[a.key] ? 'Take another photo' : 'Take a photo'"></span>
+        <input type="file" class="sr" accept="image/*" capture="environment" :disabled="askLocked || !attachmentsOn" :aria-label="'Take a photo for ' + (a.label || runView.step.title)" @change="takePhoto(runView.step, a, $event.target.files); $event.target.value = ''">
+      </label></template>
     </div></template>
     <template x-if="!askLocked && unsentAnswers(runView.step).size"><button class="btn ghost block asks-save" id="step-save-answers" @click="saveAnswers(runView.step)" x-text="saveLabel(runView.step)"></button></template>
   </div></template>
