@@ -2966,6 +2966,12 @@ try {
     await expect(row.locator('> .ring')).toHaveAttribute('aria-label', `${name}: 1 of 1 finished this week`);
     await expect(row.locator('.meta')).toHaveText('1 a day · none missed');
     await expect(row.locator('.body > svg.i')).toHaveCount(0);
+    // The templates stay in name order after the screen reloads and a ring redraws.
+    const order = await page.$$eval(`.cl[data-project="${project.id}"] .cl-tpl .title`, els => {
+      const titles = els.map(e => e.textContent);
+      return titles.join() === [...titles].sort((a, b) => a.localeCompare(b)).join() ? '' : titles.join(', ');
+    });
+    if (order) throw new Error('the templates are out of order: ' + order);
     // A template with no goal keeps its icon and its step count.
     await expect(page.locator(`${tplRow} .body > svg.i`)).toHaveCount(1);
     await expect(page.locator(`${tplRow} .meta`)).toContainText(/^\d+ steps?/);

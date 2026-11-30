@@ -19,6 +19,10 @@ is a new 0.x.y.
 - A checklist step can ask for a photo. **Take a photo** opens the camera, and the photo is saved to the step under
   the ask's label and the time, as in `Fridge seal 2026-11-28 07-42.jpg` ([guide](docs/guide.md#asks)).
 
+### Fixed
+
+- The templates on Checklists stay in name order. Before, two templates could swap places as the screen redrew.
+
 ## 0.9.0 (2026-11-28)
 
 ### Added
