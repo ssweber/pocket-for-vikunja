@@ -1,7 +1,7 @@
 /* What a checklist step asks to record (asks.js): the fields on its card, and sending what is typed in them. What is
    typed or picked is kept on the phone with the step's comment draft, under "<step id>:<ask key>", until it is sent.
    A field with no draft shows the answer that counts. */
-import { answerHtml, askLines, askRows, fieldValue, rangeText, stepAsks } from '../asks.js';
+import { answerHtml, askLines, askRows, fieldValue, photoName, rangeText, stepAsks } from '../asks.js';
 import { fmtTime } from '../dates.js';
 import { SAID } from '../messages.js';
 
@@ -74,6 +74,11 @@ export default {
     const html = answerHtml(s.asks || [], this.unsentAnswers(s));
     for (const a of s.asks || []) delete this.runDrafts[s.id + ':' + a.key];
     return html;
+  },
+  // A photo for a photo ask uploads to the step like any photo, under the name that ties it to the ask (photoName).
+  takePhoto(s, a, list) {
+    const f = list?.[0];
+    if (f) this.addFiles([new File([f], photoName(a, s.title, f), { type: f.type })], s);
   },
   async saveAnswers(s) {
     const html = this.takeAnswers(s);

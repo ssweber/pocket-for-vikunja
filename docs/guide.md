@@ -157,9 +157,11 @@ Units are `d`, `h`, `m`, `s` and `ms`, and they combine: `T#1h30m`. [Timers](dat
 
 ## Asks
 
-A step can ask for a number, a yes or no, a choice, or a line of text. To add one, open the template, tap the step, then tap **Notes, photos and asks ›**.
+A step can ask for a number, a yes or no, a choice, a line of text, or a photo. To add one, open the template, tap the step, then tap **Notes, photos and asks ›**.
 
 On the checklist, **Save** sends the answers without ticking the step. **Done** sends them and ticks it. The newest answer counts. Asks don't block **Done**. A number outside its range is saved and shown in amber.
+
+For a photo ask, tap **Take a photo**. The camera opens, and the photo uploads to the step at once. **Take another photo** replaces it as the answer. A step with a photo ask has no **Add a photo** until its checklist is finished.
 
 <img src="screenshots/pocket-asks.gif" width="240" alt="On a checklist step, typing 3.5 for the fridge's temperature and tapping Yes for its seal, then Done; the step list shows the answers">
 
@@ -172,6 +174,8 @@ Seal intact: Yes
 pocket:answer
 ```
 
+A photo is a file on the step, not a comment. Its name is the ask's label and the time it was taken, as in `Fridge seal 2026-11-28 07-42.jpg`.
+
 An ask is a line in the step's notes, and it can be typed there:
 
 | Line | Records |
@@ -180,6 +184,7 @@ An ask is a line in the step's notes, and it can be typed there:
 | `pocket:ask Temp: number °C 0..5` | A number. The unit and the range are optional. |
 | `pocket:ask Seal intact: yes-no` | Yes or No |
 | `pocket:ask Belt: choice Good \| Worn \| Replace` | One of the options |
+| `pocket:ask Fridge seal: photo` | A photo |
 
 [Asks](data.md#asks) and [Answers](data.md#answers) have the full format, for an export or an n8n flow.
 

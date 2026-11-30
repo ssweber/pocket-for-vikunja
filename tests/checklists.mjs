@@ -2966,6 +2966,12 @@ try {
     await expect(row.locator('> .ring')).toHaveAttribute('aria-label', `${name}: 1 of 1 finished this week`);
     await expect(row.locator('.meta')).toHaveText('1 a day · none missed');
     await expect(row.locator('.body > svg.i')).toHaveCount(0);
+    // The templates stay in name order after the screen reloads and a ring redraws.
+    const order = await page.$$eval(`.cl[data-project="${project.id}"] .cl-tpl .title`, els => {
+      const titles = els.map(e => e.textContent);
+      return titles.join() === [...titles].sort((a, b) => a.localeCompare(b)).join() ? '' : titles.join(', ');
+    });
+    if (order) throw new Error('the templates are out of order: ' + order);
     // A template with no goal keeps its icon and its step count.
     await expect(page.locator(`${tplRow} .body > svg.i`)).toHaveCount(1);
     await expect(page.locator(`${tplRow} .meta`)).toContainText(/^\d+ steps?/);
@@ -3097,6 +3103,94 @@ try {
       await expect(page.getByLabel('Temp', { exact: true })).toHaveValue('4');
     } finally {
       for (const id of [...(run ? (await subtasks(run)).map(s => s.id) : []), run, a.id, b.id, tpl.id].filter(Boolean))
+        await api('/tasks/' + id, { method: 'DELETE' }).catch(() => {});
+    }
+  });
+
+  await step('photo-asks-on-a-step', async () => {
+    // A photo ask is written in the step's sheet like any ask. On the checklist its button uploads the photo to the step
+    // under a name that starts with the ask's label, and that name alone says which ask the photo answers.
+    const make = (title, f = {}) =>
+      api(`/projects/${project.id}/tasks`, { method: 'POST', body: JSON.stringify({ title, ...f }) });
+    const name = `Till ${stamp}`,
+      tpl = await make(name),
+      a = await make('Count the till', { done: true });
+    const label =
+      (await api('/labels?s=template')).items?.find(l => l.title === 'template') ||
+      (await api('/labels')).items?.find(l => l.title === 'template');
+    await api(`/tasks/${tpl.id}/relations`, {
+      method: 'POST',
+      body: JSON.stringify({ other_task_id: a.id, relation_kind: 'subtask' }),
+    });
+    await api(`/tasks/${tpl.id}/labels`, { method: 'POST', body: JSON.stringify({ label_id: label.id }) });
+    await api('/tasks/' + tpl.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ done: true, description: `<p>pocket:order ${a.id}</p>` }),
+    });
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    let run = null;
+    try {
+      await page.evaluate(() => {
+        location.hash = '#/today';
+      });
+      await page.evaluate(() => {
+        location.hash = '#/checklists';
+      });
+      await page.click(`.cl-tpl:has(.title:text-is("${name}")) .body`, { timeout: 15000 });
+      await page.click('#d-subtasks .row:nth-of-type(1) > button.body');
+      await page.click(`#step-notes-${a.id}`);
+      await page.waitForSelector('#d-asks');
+      const row = n => page.locator('#d-asks .ask-edit').nth(n);
+      for (const [n, ask] of ['Drawer', 'Safe'].entries()) {
+        await page.click('#d-ask-add');
+        await row(n).locator('.ask-name input').fill(ask);
+        await row(n).getByRole('button', { name: 'Photo' }).click();
+      }
+      await page.click('#d-asks-save');
+      await said('sheet:asks', 'Asks saved');
+      const notes = (await api('/tasks/' + a.id)).description;
+      if (notes !== '<p>pocket:ask Drawer: photo</p><p>pocket:ask Safe: photo</p>')
+        throw new Error("the step's notes are " + notes);
+      await page.click('#btn-sheet-close');
+      await page.waitForSelector('#sheet', { state: 'hidden' });
+
+      await page.click(`.cl-tpl:has(.title:text-is("${name}")) .cl-start`, { timeout: 15000 });
+      await page.waitForSelector('#start-go:not([disabled])', { timeout: 15000 });
+      await page.click('#start-go');
+      await page.waitForFunction(() => /^#\/run\/\d+$/.test(location.hash), null, { timeout: 30000 });
+      run = +(await page.evaluate(() => location.hash)).split('/').pop();
+      const copy = (await subtasks(run)).find(s => s.title === 'Count the till');
+      await expect(page.locator('#step-asks .answer-photo')).toHaveText(['Take a photo', 'Take a photo']);
+      // The photo asks are the step's only camera buttons.
+      await expect(page.locator('#step-file')).toHaveCount(0);
+
+      // The photo for Safe answers Safe only. The camera names every photo image.png, and Pocket renames it.
+      await page.setInputFiles('#step-asks .answer-photo >> nth=1 >> input', {
+        name: 'image.png',
+        mimeType: 'image/png',
+        buffer: png,
+      });
+      await synced(page);
+      await until(
+        'the photo never reached Vikunja',
+        async () => ((await task(copy.id)).attachments || []).length === 1,
+      );
+      const names = ((await task(copy.id)).attachments || []).map(x => x.file.name);
+      if (!/^Safe \d{4}-\d\d-\d\d \d\d-\d\d\.png$/.test(names[0])) throw new Error('the photo is named ' + names[0]);
+      await expect(page.locator('#step-asks .ask-label .by')).toHaveText(['', /^You · /]);
+      await expect(page.locator('#step-asks .answer-photo')).toHaveText(['Take a photo', 'Take another photo']);
+
+      // Done with Drawer still empty: the row shows the photo by its label, and says Drawer wasn't recorded.
+      await page.click('#step-done');
+      await synced(page);
+      const meta = page.locator('#run-steps .row:nth-of-type(1) .meta');
+      await expect(meta).toContainText('Drawer not recorded');
+      await expect(meta.locator('.ans:has(use[href="#i-camera"])')).toHaveText('Safe');
+    } finally {
+      for (const id of [...(run ? (await subtasks(run)).map(s => s.id) : []), run, a.id, tpl.id].filter(Boolean))
         await api('/tasks/' + id, { method: 'DELETE' }).catch(() => {});
     }
   });

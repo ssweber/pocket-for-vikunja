@@ -3,7 +3,8 @@
 // :root, with their dark mode values beside them, so a colour written anywhere else would look the same in dark mode.
 // It also fails on a :style bound to an object in the markup, because x-style does that (component.js says why). It
 // also keeps docs/development.md under a size limit, with lines short enough to read, and fails on a package imported
-// by two of the plugin's .go files, and on an import cycle in src/js/.
+// by two of the plugin's .go files, on an import cycle in src/js/, and on an x-for directly inside another x-for
+// whose list has more than one item.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,53 @@ for (const file of walk(join(ROOT, 'src', 'markup'), '.html')) {
     report(file, html, m.index, `${m[0]} is a colour: use a custom property from src/styles.css`);
   for (const m of html.matchAll(/(?:\s:|x-bind:)style="\s*\{/g))
     report(file, html, m.index, ':style with an object starts a timer each time: use x-style');
+  // An x-for whose item is another x-for's template draws its rows out of order, because the inner template, not
+  // the row, is what the outer one places. A one-item list, such as `g in [{depth: {}}]`, has no order to lose.
+  for (const m of html.matchAll(/<template x-for="[^"]*? in ([^"]*)"[^>]*>/g))
+    if (startsWithFor(html.slice(m.index + m[0].length)) && !oneItem(m[1]))
+      report(
+        file,
+        html,
+        m.index,
+        'an x-for directly inside another draws its rows out of order: put an element between',
+      );
+}
+
+// Whether markup starts with an x-for, after any comments, looking into an included file.
+function startsWithFor(html) {
+  const rest = html.replace(/^(?:\s|<!--(?!\s*include\b)[\s\S]*?-->)*/, '');
+  const inc = /^<!--\s*include\s+(\S+)/.exec(rest);
+  return inc ? startsWithFor(readFileSync(join(ROOT, 'src', inc[1]), 'utf8')) : rest.startsWith('<template x-for=');
+}
+// Whether an x-for's list has at most one item: a literal with one item, as in `[RUN_ROW]` or `[f(t)].filter(Boolean)`,
+// or a choice between such lists, as in `c ? [] : [x]`.
+function oneItem(list) {
+  const top = []; // the indexes of the characters outside brackets and strings
+  for (let i = 0, depth = 0, quote = ''; i < list.length; i++) {
+    const c = list[i];
+    if (quote) quote = c === quote ? '' : quote;
+    else if (`'"\``.includes(c)) quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (!depth) top.push(i);
+  }
+  const q = top.find(i => list[i] === '?'),
+    colon = top.find(i => i > q && list[i] === ':');
+  if (q !== undefined && colon !== undefined)
+    return oneItem(list.slice(q + 1, colon)) && oneItem(list.slice(colon + 1));
+  const s = list.trim();
+  if (!s.startsWith('[')) return false;
+  let end = 0,
+    commas = 0;
+  for (let i = 0, depth = 0, quote = ''; i < s.length && !end; i++) {
+    const c = s[i];
+    if (quote) quote = c === quote ? '' : quote;
+    else if (`'"\``.includes(c)) quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c) && !--depth) end = i;
+    else if (c === ',' && depth === 1) commas++;
+  }
+  return !commas && /^(?:\.(?:filter|map)\(|$)/.test(s.slice(end + 1).trim());
 }
 
 // docs/development.md is a map: where things are, the rules that hold across files, and what has tripped people up. It

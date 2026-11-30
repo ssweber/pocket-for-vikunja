@@ -1103,7 +1103,7 @@ function runSteps() {
       tpl: 'Check the walk-in cooler',
       description:
         '<p>Read the probe on the top shelf.</p><p>pocket:ask Temp: number °C 0..5</p>' +
-        '<p>pocket:ask Seal intact: yes-no</p><p>pocket:ask Belt: choice Good | Worn | Replace</p><p>pocket:ask Shelf: choice Top | Second | Third | Fourth | Floor</p><p>pocket:ask Notes: text</p>',
+        '<p>pocket:ask Seal intact: yes-no</p><p>pocket:ask Belt: choice Good | Worn | Replace</p><p>pocket:ask Shelf: choice Top | Second | Third | Fourth | Floor</p><p>pocket:ask Notes: text</p><p>pocket:ask Door seal: photo</p>',
     }),
     step({
       title: 'Check the freezer',
@@ -1352,7 +1352,7 @@ document.addEventListener('alpine:init', () =>
       this.tasks[run.id].done = false;
       // The step card for three steps: one of yours counting down, one Jamie is on that is half done, and one done by
       // Jamie (tapped in the list). Each is the runView value at that point, used to draw step-card.html.
-      // Then a step that asks to record five things, two typed in and not yet sent, the temperature outside its range, and
+      // Then a step that asks to record six things (the last a photo), two typed in and not yet sent, the temperature outside its range, and
       // a done step whose one answer was sent.
       const [cooler, freezer] = s.steps.filter(x => /^Check the (walk-in|freezer)/.test(x.title));
       Object.assign(this.runDrafts, { [cooler.id + ':temp']: '7.5', [cooler.id + ':seal intact']: 'Yes' });

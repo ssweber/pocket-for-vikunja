@@ -65,6 +65,7 @@ An ask is a line in a step's description:
 | `pocket:ask Temp: number °C 0..5` | A number. The unit and the range are optional and can come in either order. |
 | `pocket:ask Seal intact: yes-no` | Yes or No |
 | `pocket:ask Belt: choice Good \| Worn \| Replace` | One of the options |
+| `pocket:ask Fridge seal: photo` | A photo |
 
 - The label is everything before the first `: `. A step with one ask can leave the label out, and the step's title is the label then.
 - A range is `0..5`, `..5`, `0..` or `-18..-15`. Both ends are included.
@@ -87,7 +88,9 @@ pocket:answer
 - A corrected answer is a new comment. The newest answer for a label counts, and older comments stay.
 - A number outside its range is saved as typed.
 
-To export answers, read the comments that end with `pocket:answer`, and the asks in the step's description for their types and ranges. Vikunja sends a webhook to a private address, such as an n8n flow on the same network, only with `outgoingrequests.allownonroutableips: true` in its config.
+A photo answer is a file on the step, not a comment. Its name is the ask's label, or the step's title for an ask with no label, then the date and time it was taken: `Fridge seal 2026-11-28 07-42.jpg`. Characters a file name can't hold, such as `/`, become `-`. The file's uploader and time say who took it and when. The newest file with the ask's name counts.
+
+To export answers, read the comments that end with `pocket:answer`, the files named for photo asks, and the asks in the step's description for their types and ranges. Vikunja sends a webhook to a private address, such as an n8n flow on the same network, only with `outgoingrequests.allownonroutableips: true` in its config.
 
 ## Reactions
 

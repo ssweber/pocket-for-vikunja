@@ -23,15 +23,16 @@
         </div></template>
         <div class="list">
           <!-- A template with a goal shows its week (tplGoal): a ring in place of its icon, and the goal's line in place of
-               its step count. The ring is the row's first child, as a tick is, because a button can't hold a button. -->
-          <template x-for="t in cl.templates" :key="t.id"><template x-for="s in [tplGoal(t, cl)]" :key="0"><div class="row cl-tpl" :data-id="t.id">
+               its step count. The ring is the row's first child, as a tick is, because a button can't hold a button. The
+               week is the row's own data (`s`). A one-item x-for around the row made the templates swap places. -->
+          <template x-for="t in cl.templates" :key="t.id"><div class="row cl-tpl" :data-id="t.id" x-data="{s: null}" x-effect="s = tplGoal(t, cl)">
             <template x-for="r in [s?.ring].filter(Boolean)" :key="0">
               <!-- include markup/ring.html -->
             </template>
             <button class="body" @click="openTask(t.id)"><template x-if="!s?.ring"><svg class="i" style="color:var(--muted)"><use href="#i-checklist"/></svg></template>
               <div class="t"><div class="title" x-text="t.title"></div><div class="meta num"><span x-text="s ? s.line : t.steps + (t.steps === 1 ? ' step' : ' steps')"></span><template x-if="scheduleText(t)"><span class="cl-when" x-text="scheduleText(t)"></span></template></div></div></button>
             <template x-if="canWrite(cl.project.id)"><button class="btn cl-start" :aria-label="'Start ' + t.title" @click="openStart(t.id)">Start</button></template>
-          </div></template></template>
+          </div></template>
           <template x-if="!cl.templates.length"><p class="cl-hint">No templates yet. A checklist is started from a template.</p></template>
           <template x-if="!canWrite(cl.project.id)"><p class="cl-hint">Read only. You can see its checklists but not start or work on them.</p></template>
           <div class="row cl-new" x-show="canWrite(cl.project.id)"><button class="body" @click="openNewTemplate(cl.project)"><svg class="i"><use href="#i-plus"/></svg><span class="title">New template</span></button></div>

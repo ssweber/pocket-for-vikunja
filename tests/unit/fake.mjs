@@ -361,6 +361,7 @@ export function component(...parts) {
     todayFilter: {},
     dropping: [],
     failed: [],
+    waitingByTask: new Map(),
     notify(msg, action) {
       this.toasts.push({ msg, action });
     },

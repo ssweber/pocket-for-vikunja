@@ -8,6 +8,7 @@ import { esc } from './util.js';
      pocket:ask Temp: number °C 0..5      a unit and a range, in either order. The range may be open: ..5, 0..
      pocket:ask Seal intact: yes-no
      pocket:ask Belt: choice Good | Worn | Replace
+     pocket:ask Fridge seal: photo
    The label is everything before the first ": ". A step with one ask may leave it out, and its title is the label. */
 export const ASK_MARK = 'pocket:ask',
   ANSWER_MARK = 'pocket:answer';
@@ -31,7 +32,7 @@ export function parseAsk(text) {
     body = (at >= 0 ? text.slice(at + 2) : text).trim();
   const [type = '', ...args] = body.split(/\s+/),
     ask = { label, key: label.toLowerCase(), type: type.toLowerCase() };
-  if (ask.type === 'text' || ask.type === 'yes-no') return ask;
+  if (['text', 'yes-no', 'photo'].includes(ask.type)) return ask;
   if (ask.type === 'choice') {
     const seen = new Set(),
       options = args
@@ -153,12 +154,59 @@ export function answerHtml(asks, values) {
   const lines = asks.filter(a => values.has(a.key)).map(a => (a.label ? a.label + ': ' : '') + values.get(a.key));
   return lines.length ? [...lines, ANSWER_MARK].map(l => '<p>' + esc(l) + '</p>').join('') : '';
 }
+/* A photo answer is a file on the step, not a comment. Its name is the ask's label, or the step's title for an
+   unlabelled ask, then the time it was taken: "Fridge seal 2026-11-28 07-42.jpg". The name is all that ties the file
+   to its ask, so an export finds it the same way. Characters a file name can't hold become "-". */
+const photoBase = (ask, title) => (ask.label || title).replace(/[\\/:*?"<>|]/g, '-').trim();
+const two = n => String(n).padStart(2, '0');
+// The name a photo for `ask` taken at `at` uploads as. The extension is the file's own, as the camera wrote it.
+export function photoName(ask, title, file, at = new Date()) {
+  const ext = /\.(\w+)$/.exec(file.name || '')?.[1] || file.type?.split('/')[1] || 'jpg',
+    day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  return `${photoBase(ask, title)} ${day} ${two(at.getHours())}-${two(at.getMinutes())}.${ext.toLowerCase()}`;
+}
+const STAMP = / \d{4}-\d\d-\d\d \d\d-\d\d(\.\w+)?$/;
+const isPhotoOf = (ask, title, name) =>
+  STAMP.test(name || '') && name.replace(STAMP, '').toLowerCase() === photoBase(ask, title).toLowerCase();
+/* For each photo ask, the newest file named for it: a photo still waiting to upload first, then the step's
+   attachments by time. `waiting` are {name, at, entry} for the step's files in the outbox. */
+function photoAnswers(asks, s, me, waiting, title) {
+  const out = new Map();
+  for (const a of asks) {
+    const w = waiting.findLast(f => isPhotoOf(a, title, f.name));
+    if (w) {
+      out.set(a.key, { text: 'Photo', mine: true, created: w.at, waiting: w.entry });
+      continue;
+    }
+    const f = (s.attachments || [])
+      .filter(x => isPhotoOf(a, title, x.file?.name))
+      .sort((x, y) => Date.parse(x.created) - Date.parse(y.created) || x.id - y.id)
+      .at(-1);
+    if (f)
+      out.set(a.key, {
+        text: 'Photo',
+        id: f.id,
+        author: f.created_by?.name || f.created_by?.username || 'Someone',
+        mine: f.created_by?.id === me?.id,
+        created: f.created,
+      });
+  }
+  return out;
+}
 /* A step's asks and the answers that count, for a checklist's screen. A comment an op added and not yet sent is
    marked waiting with its entry's id (said, ops/shown.js), and counts as the newest. Each answer is {text, num, off,
-   author, mine, created, waiting}. */
-export function stepAnswers(s, me) {
+   author, mine, created, waiting}. `waiting` are the step's files still waiting to upload, and `title` its title
+   without its timing, which names an unlabelled photo ask's files. */
+export function stepAnswers(s, me, waiting = [], title = s.title) {
   const asks = s.pending ? [] : stepAsks(s.description).asks;
   if (!asks.length) return { asks, answers: {} };
+  const photos = photoAnswers(
+    asks.filter(a => a.type === 'photo'),
+    s,
+    me,
+    waiting,
+    title,
+  );
   const said = (s.comments || []).map(c => ({
     id: c.waiting ? Infinity : c.id,
     lines: textLines(c.comment),
@@ -167,9 +215,10 @@ export function stepAnswers(s, me) {
     created: c.created,
     ...(c.waiting && { waiting: c.id }),
   }));
-  return { asks, answers: Object.fromEntries(answersOf(asks, said)) };
+  const typed = asks.filter(a => a.type !== 'photo');
+  return { asks, answers: Object.fromEntries([...answersOf(typed, said), ...photos]) };
 }
-const TYPE_WORDS = { number: 'a number', 'yes-no': 'yes or no', choice: 'a choice', text: 'text' };
+const TYPE_WORDS = { number: 'a number', 'yes-no': 'yes or no', choice: 'a choice', text: 'text', photo: 'a photo' };
 // A step's asks as its row shows them, after the notes icon: "Asks: Temp, Seal intact", or "Asks: a number" for one
 // unlabelled ask. A template's row and a checklist's row say the same.
 const asksWords = asks =>
@@ -187,6 +236,7 @@ export function askMeta(t) {
     .map((a, i) => {
       const ans = t.answers?.[a.key],
         label = a.label ? a.label + ' ' : '';
+      if (ans && a.type === 'photo') return { key: 'ans' + i, cls: 'ans', icon: 'camera', text: a.label || 'Photo' };
       return ans
         ? { key: 'ans' + i, cls: 'ans' + (ans.off ? ' off' : ''), text: label + ans.text }
         : { key: 'ans' + i, cls: 'ans none', text: (label || 'Answer ') + 'not recorded' };

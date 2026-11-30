@@ -12,6 +12,18 @@ What changed in each release of Pocket. Versions follow [semantic versioning](ht
 release that adds a feature or changes what Pocket writes into Vikunja is a new 0.x.0, and a release with only fixes
 is a new 0.x.y.
 
+## 0.10.0 (2026-11-30)
+
+### Added
+
+- A checklist step can ask for a photo. **Take a photo** replaces the step's **Add a photo**, opens the camera, and
+  saves the photo under the ask's label and the time, as in `Fridge seal 2026-11-28 07-42.jpg`
+  ([guide](docs/guide.md#asks)).
+
+### Fixed
+
+- The templates on Checklists stay in name order. Before, two templates could swap places as the screen redrew.
+
 ## 0.9.0 (2026-11-28)
 
 ### Added

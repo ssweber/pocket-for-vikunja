@@ -2880,6 +2880,11 @@ a.sec-act {
 .answer-opts button:disabled {
   opacity: 0.7;
 }
+/* A photo ask's camera button is a label around a file input, so it is greyed by a class, not by [disabled]. */
+.answer-photo.off {
+  opacity: 0.55;
+  pointer-events: none;
+}
 .meta .ans {
   color: var(--ink);
 }
@@ -2912,7 +2917,10 @@ a.sec-act {
 .ask-edit .seg {
   margin: 0 0 12px;
 }
+/* Five types share the row, so each takes its word's width and the spare room, and "Yes or no" stays on one line. */
 .ask-edit .seg button {
+  flex: 1 1 auto;
+  white-space: nowrap;
   font-size: 14px;
   padding: 8px 4px;
 }
