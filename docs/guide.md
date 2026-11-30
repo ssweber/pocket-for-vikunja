@@ -161,7 +161,7 @@ A step can ask for a number, a yes or no, a choice, a line of text, or a photo. 
 
 On the checklist, **Save** sends the answers without ticking the step. **Done** sends them and ticks it. The newest answer counts. Asks don't block **Done**. A number outside its range is saved and shown in amber.
 
-For a photo ask, tap **Take a photo**. The camera opens, and the photo uploads to the step at once. **Take another photo** replaces it as the answer.
+For a photo ask, tap **Take a photo**. The camera opens, and the photo uploads to the step at once. **Take another photo** replaces it as the answer. A step with a photo ask has no **Add a photo** until its checklist is finished.
 
 <img src="screenshots/pocket-asks.gif" width="240" alt="On a checklist step, typing 3.5 for the fridge's temperature and tapping Yes for its seal, then Done; the step list shows the answers">
 

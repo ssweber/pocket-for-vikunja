@@ -3164,6 +3164,8 @@ try {
       run = +(await page.evaluate(() => location.hash)).split('/').pop();
       const copy = (await subtasks(run)).find(s => s.title === 'Count the till');
       await expect(page.locator('#step-asks .answer-photo')).toHaveText(['Take a photo', 'Take a photo']);
+      // The photo asks are the step's only camera buttons.
+      await expect(page.locator('#step-file')).toHaveCount(0);
 
       // The photo for Safe answers Safe only. The camera names every photo image.png, and Pocket renames it.
       await page.setInputFiles('#step-asks .answer-photo >> nth=1 >> input', {

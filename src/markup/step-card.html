@@ -54,7 +54,9 @@
     <template x-if="runView.step.done"><button class="btn ghost go-on" id="step-undo" @click="tickStep(runView.step, 'undone')">Not done</button></template>
   </div>
   <!-- Photos and Vikunja comments on this step. Without a connection, photos wait on the phone, as everywhere in
-       Pocket. Each waiting photo has a × that discards it, as for a photo waiting on a task. -->
+       Pocket. Each waiting photo has a × that discards it, as for a photo waiting on a task. A step with a photo ask
+       has no Add a photo, so its only camera button is the one that answers the ask. Once the asks are locked, as on a
+       finished checklist, Add a photo is back, because the ask's button no longer works. -->
   <div class="step-extra" id="step-extra">
     <template x-for="a in runView.step.attachments || []" :key="a.id">
       <button class="att" @click="openAttachment(a, runView.step.id)"><svg class="i"><use href="#i-clip"/></svg><span class="nm" x-text="a.file?.name || 'file'"></span><span class="sz num" x-text="fmtSize(a.file?.size)"></span></button>
@@ -63,7 +65,7 @@
       <div class="att uploading"><svg class="i"><use href="#i-clip"/></svg><span class="nm" x-text="f.name"></span><span class="sz" x-text="offline ? 'Waiting for a connection' : f.trouble ? 'Vikunja had a problem with it. Trying again.' : 'Uploading…'"></span>
         <button class="icon-btn plain" :aria-label="'Don\'t upload ' + f.name" @click="cancelFile(f.entry, f.key)"><svg class="i"><use href="#i-close"/></svg></button></div>
     </template>
-    <template x-if="attachmentsOn && !runView.step.pending"><label class="att add-att">
+    <template x-if="attachmentsOn && !runView.step.pending && (askLocked || !runView.step.asks?.some(a => a.type === 'photo'))"><label class="att add-att">
       <svg class="i"><use href="#i-camera"/></svg><span class="nm">Add a photo</span>
       <input type="file" id="step-file" class="sr" accept="image/*" multiple aria-label="Add a photo to this step" @change="addFiles($event.target.files, runView.step); $event.target.value = ''">
     </label></template>
