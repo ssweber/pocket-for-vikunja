@@ -6,7 +6,7 @@ import { dueInputType, fromLocalInput, isSet, toLocalInput } from './dates.js';
 import { RICH, sanitize } from './html.js';
 import { addedText, commentShown, durText } from './checklists.js';
 import { runTitle } from './sync.js';
-import { NO_SIGN_IN, titleParts } from './messages.js';
+import { closeTimeText, NO_SIGN_IN, titleParts } from './messages.js';
 import { isMovedGap, rowGestures, RUN_ROW, SHEET_ROW } from './lists.js';
 import { quarterOn, QUARTERS } from './progress.js';
 import { GOAL_MAX } from './goals.js';
@@ -37,6 +37,7 @@ import throwing from './app/throw.js';
 // The markup's Alpine expressions use these by name, so main.js makes them globals.
 export const globals = {
   addedText,
+  closeTimeText,
   colorOf,
   commentShown,
   dueInputType,

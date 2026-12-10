@@ -149,6 +149,12 @@
           <label class="prop"><svg class="i"><use href="#i-user"/></svg><span class="v"><b>Enforce step assignees</b>
             <span class="note">Only a step's assignee can tick or skip it.</span></span>
             <input type="checkbox" class="switch" id="d-who" :checked="templateRules.who" :disabled="!canEdit" @change="setTemplateRule('who', $event.target.checked)"></label>
+          <!-- The close time (closeAt). The phone's own time picker sits invisibly over the button, so a tap opens it, and
+               clearing the time turns the setting off. -->
+          <label class="prop close-at"><svg class="i"><use href="#i-clock"/></svg><span class="v"><b>Close at</b>
+            <span class="note">A checklist still open at this time is finished.</span></span>
+            <span class="close-pick"><span class="btn ghost num" id="d-close-at" x-text="closeTimeText(templateRules.close)"></span>
+            <input type="time" id="d-close" aria-label="Close at" :value="templateRules.close || ''" :disabled="!canEdit" @click="$event.target.showPicker?.()" @change="setTemplateRule('close', $event.target.value || null)"></span></label>
           <template x-for="line in placeLines('sheet:rules')" :key="line.n">
             <!-- include markup/place-line.html -->
           </template>

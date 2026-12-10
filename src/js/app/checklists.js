@@ -533,16 +533,17 @@ export default {
       ? `This template is due ${on}, then ${repeatWords(t)}. Today lists it from a week before. Starting a checklist on or after the due day moves it to its next date.`
       : `This template is due ${on}, once. Today lists it from a week before. ${startMarksDone(templateName(t.title), true)} Choose Repeats to make it repeat.`;
   },
-  // The open template's settings for its checklists, {wait, order, who}, read from its notes (runRules).
+  // The open template's settings for its checklists, {wait, order, who, close}, read from its notes (runRules).
   get templateRules() {
     return this.checklistRole === 'template'
       ? runRules(this.sheetTask?.description)
-      : { wait: false, order: false, who: false };
+      : { wait: false, order: false, who: false, close: null };
   },
-  // Turn one of the open template's settings ('wait', 'order' or 'who') on or off. The switch shows the change at once.
-  setTemplateRule(key, on) {
+  /* Set one of the open template's settings: 'wait', 'order' or 'who' on or off, or 'close' to a time ("04:00") or
+     null. The sheet shows the change at once. */
+  setTemplateRule(key, value) {
     const t = this.sheetTask;
-    if (t && this.canEdit) this.act({ op: 'edit', task: t.id, run: null, rebase: 'rules', rules: { [key]: on } });
+    if (t && this.canEdit) this.act({ op: 'edit', task: t.id, run: null, rebase: 'rules', rules: { [key]: value } });
   },
   /* A template's goal on Checklists, read from the template as this phone has it, so a goal just set in its sheet
      shows at once. Before the template's sheet has been opened, it is the goal Checklists loaded. */

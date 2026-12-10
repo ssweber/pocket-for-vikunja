@@ -7,7 +7,7 @@
       </template>
       <template x-if="!canWrite(runTask.project_id)"><p class="ro-note" id="run-readonly">Read only. You can follow this checklist, but not tick its steps or add comments. Ask the project's owner for write access.</p></template>
 
-      <template x-if="runView.finished"><div class="card finish-card"><h3>Finished</h3><p class="note" style="margin:0" x-text="runView.summary"></p></div></template>
+      <template x-if="runView.finished"><div class="card finish-card"><h3 x-text="runView.finishedHead"></h3><p class="note" style="margin:0" x-text="runView.summary"></p></div></template>
       <template x-if="!runView.finished && runView.allDone"><div class="card finish-card" id="finish-card">
         <h3 x-text="runView.skippedN ? 'Every step done or skipped' : 'All steps done'"></h3><p class="note" style="margin:0" x-text="runView.summary"></p>
         <!-- Most steps done on an earlier day (finishDay): finish on that day, or today -->

@@ -40,6 +40,7 @@ import { stepAnswers } from '../asks.js';
 import { packParsed, sync, uuid7 } from '../sync.js';
 import { opened, saved } from '../lists.js';
 import {
+  AUTO_CLOSED,
   completeAsk,
   deleteRunAsk,
   deleteStepAsk,
@@ -679,6 +680,8 @@ export default {
       at,
       step,
       finished,
+      // The finished card's heading: Auto-closed when Pocket closed it at its close time.
+      finishedHead: finished && isClosedDesc(run.description) ? AUTO_CLOSED : 'Finished',
       // The earlier day it can be finished on (finishDay), and the finish card's words.
       asOf,
       finishAsk: completeAsk({ title: '', run: true, asOf }),

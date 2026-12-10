@@ -4055,6 +4055,23 @@ body.sheet-open {
 .switches-note {
   margin: -6px 14px 14px;
 }
+/* A template's close time: the time, or Off, on a button with the phone's time picker laid invisibly over it. */
+.close-pick {
+  position: relative;
+  flex: none;
+}
+.close-pick .btn {
+  min-width: 88px;
+  min-height: 44px;
+}
+.close-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
 /* A template's goal: a stepper for the count on the right, and the weekday chips on a line of their own below. */
 .switches .goal {
   flex-wrap: wrap;

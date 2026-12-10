@@ -3,7 +3,17 @@ import { collapseRows, colorOf, PRIOS, raw, store, TZ } from '../util.js';
 import { askMeta, asksMeta, stepAsks } from '../asks.js';
 import { allPages, api, ApiError, errText, NetError, partOf, why } from '../api.js';
 import { addDays, dueInfo, fmtTime, isSet, repeats, shortDue, startOfDay } from '../dates.js';
-import { CHECKLIST_MARK, comesRound, DONE_MARK, hasNotes, isTemplateLabel, templateName } from '../checklists.js';
+import {
+  CHECKLIST_MARK,
+  closeAt,
+  comesRound,
+  DONE_MARK,
+  hasNotes,
+  isClosedDesc,
+  isTemplateLabel,
+  runRules,
+  templateName,
+} from '../checklists.js';
 import { currentRoute } from '../routing.js';
 import { labelsMatching, projectName } from '../quickadd.js';
 import {
@@ -29,6 +39,8 @@ import {
 } from '../lists.js';
 import { cardGroup, countdown, openSubs } from '../cards.js';
 import {
+  AUTO_CLOSED,
+  closesText,
   couldnt,
   createdProject,
   dueRowSaid,
@@ -450,8 +462,8 @@ export default {
         ...askMeta(t),
       ].filter(Boolean);
     }
-    // A finished checklist under Checklists: when it finished (the time alone if today), how many steps were skipped and
-    // how many comments it has
+    // A finished checklist under Checklists: whether Pocket closed it, when it finished (the time alone if today), how
+    // many steps were skipped and how many comments it has
     if (g?.ended) {
       const e = g.ended[t.id] || {},
         d = new Date(t.done_at),
@@ -466,6 +478,7 @@ export default {
                 minute: '2-digit',
               });
       return [
+        isClosedDesc(t.description) && { key: 'closed', text: AUTO_CLOSED },
         { key: 'at', cls: 'num', text: at, label: 'Finished ' + at },
         e.skipped && { key: 'skip', cls: 'num', text: e.skipped + ' skipped' },
         e.comments && {
@@ -510,6 +523,9 @@ export default {
         });
     } else if (due) out.push({ key: 'due', cls: 'due num ' + due.cls, text: due.label });
     if (g?.sheet) return out;
+    // An open checklist with a close time says when Pocket will close it (closeAt).
+    const close = !t.done && this.isRunTask(t) && isSet(t.created) && runRules(t.description).close;
+    if (close) out.push({ key: 'close', cls: 'num', text: closesText(closeAt(t.created, close)) });
     if (t.priority)
       out.push({ key: 'prio', prio: t.priority, text: '', label: 'Priority: ' + PRIOS[t.priority].label });
     /* Show a repeating template's Start action and project instead of labels and counts, so matching names in
