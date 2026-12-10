@@ -1823,6 +1823,71 @@ try {
     }
   });
 
+  /* A checklist with a close time an hour after it started, one step done, and the phone's clock two hours on. Opening
+     Checklists closes it, dated to that step, with "pocket:closed" and no ✅, and its row says Auto-closed. Reopening
+     it from its menu removes the close time, so it stays open. Two hours keeps the clock within the day the relay
+     accepts an Idempotency-Key from. */
+  await step('a-checklist-past-its-close-time-closes-when-checklists-opens', async () => {
+    const { id } = await startRun(),
+      hour = 36e5,
+      at = new Date(Date.now() + hour),
+      close = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    try {
+      const run = await api('/tasks/' + id);
+      await api('/tasks/' + id, {
+        method: 'PATCH',
+        body: JSON.stringify({ description: run.description + `<p>pocket:close ${close}</p>` }),
+      });
+      const [first] = await subtasks(id);
+      await api('/tasks/' + first.id, { method: 'PATCH', body: JSON.stringify({ done: true }) });
+      // Vikunja keeps times to the second, so the close must fall in a later second than the tick to show a move.
+      await new Promise(r => setTimeout(r, 1100));
+      await page.route(/\/api\//, async r => {
+        const response = await r.fetch(),
+          headers = { ...response.headers(), date: new Date(Date.now() + 2 * hour).toUTCString() };
+        delete headers['content-encoding'];
+        delete headers['content-length'];
+        await r.fulfill({ response, headers });
+      });
+      await page.clock.setSystemTime(Date.now() + 2 * hour);
+      await page.evaluate(() => {
+        location.hash = '#/checklists';
+      });
+      await page.reload();
+      await loaded(page);
+      await until('the checklist was never closed', async () => (await api('/tasks/' + id)).done);
+      const done = Date.parse((await subtasks(id)).find(x => x.id === first.id).done_at);
+      await until(
+        "the checklist's done time never moved back to its step's",
+        async () => Date.parse((await api('/tasks/' + id)).done_at) === done,
+      );
+      const closed = await api('/tasks/' + id);
+      if (!/<p>pocket:closed<\/p>/.test(closed.description)) throw new Error('the checklist has no pocket:closed line');
+      if (closed.reactions?.['✅']?.length) throw new Error('the closed checklist got a ✅');
+      await page.reload();
+      await loaded(page);
+      const row = page.locator(`.cl-finished .row:has(.title:has-text("${closed.title}"))`);
+      await expect(row.locator('.meta')).toContainText('Auto-closed', { timeout: 15000 });
+      await row.locator('.body').click();
+      await expect(page.locator('.finish-card h3')).toHaveText('Auto-closed', { timeout: 15000 });
+      await page.click('#btn-run-more');
+      await page.click('#r-reopen');
+      await until('Reopen never reopened the checklist', async () => !(await api('/tasks/' + id)).done);
+      const reopened = await api('/tasks/' + id);
+      if (/pocket:close/.test(reopened.description))
+        throw new Error('reopening left a close line: ' + reopened.description);
+      await page.reload();
+      await loaded(page);
+      await synced(page);
+      if ((await api('/tasks/' + id)).done) throw new Error('the reopened checklist was closed again');
+    } finally {
+      await page.unrouteAll();
+      await page.clock.setSystemTime(Date.now());
+      for (const x of await subtasks(id)) await api('/tasks/' + x.id, { method: 'DELETE' }).catch(() => {});
+      await api('/tasks/' + id, { method: 'DELETE' }).catch(() => {});
+    }
+  });
+
   /* Templates and their steps stay out of search. They live on Checklists, and as Vikunja tasks marked done they would
      fill Done, with their times written raw. A checklist step found in search has no 🔔, because its reminder
      belongs to Pocket and drives the countdown its row shows. */
