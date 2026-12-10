@@ -12,6 +12,14 @@ What changed in each release of Pocket. Versions follow [semantic versioning](ht
 release that adds a feature or changes what Pocket writes into Vikunja is a new 0.x.0, and a release with only fixes
 is a new 0.x.y.
 
+## 0.11.0 (2026-12-10)
+
+### Added
+
+- A template can close its checklists at a set time, such as 4:00 AM. A checklist still open then is finished the
+  next time someone opens Pocket, dated to its last step done before the close, and its row says **Auto-closed**
+  ([guide](docs/guide.md#checklists)).
+
 ## 0.10.0 (2026-11-30)
 
 ### Added
