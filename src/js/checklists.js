@@ -111,24 +111,58 @@ export const withAdded = html => withLine(html, ADDED_LINE, 'pocket:added');
    before its time. "pocket:in-order" stops a step being ticked while a step above it is open. "pocket:assignees" lets
    only a step's assignees tick or skip it. A checklist gets a copy
    of the lines when it starts and reads only its own, so changing the template changes only checklists started later.
-   "pocket:in-order" is not "pocket:order", which holds the step ids. */
+   "pocket:in-order" is not "pocket:order", which holds the step ids. "pocket:close 04:00" closes a checklist still
+   open at that time of day (closeAt), as 24-hour local time. */
 const WAIT_LINE = /^pocket:wait$/i,
   IN_ORDER_LINE = /^pocket:in-order$/i,
-  WHO_LINE = /^pocket:assignees$/i;
+  WHO_LINE = /^pocket:assignees$/i,
+  CLOSE_LINE = /^pocket:close\s+([01]\d|2[0-3]):[0-5]\d$/i;
 export function runRules(html) {
-  const root = parseFragment(html || '');
+  const root = parseFragment(html || ''),
+    close = markLines(root, CLOSE_LINE)[0];
   return {
     wait: !!markLines(root, WAIT_LINE).length,
     order: !!markLines(root, IN_ORDER_LINE).length,
     who: !!markLines(root, WHO_LINE).length,
+    close: close ? close.nodeValue.trim().slice(-5) : null,
   };
 }
-// The description with the settings `rules` sets ({wait, order, who}, any may be left out) written as lines.
+// The description with the settings `rules` sets ({wait, order, who, close}, any may be left out) written as lines.
 export function withRules(html, rules) {
   if ('wait' in rules) html = withLine(html, WAIT_LINE, rules.wait ? 'pocket:wait' : null);
   if ('order' in rules) html = withLine(html, IN_ORDER_LINE, rules.order ? 'pocket:in-order' : null);
   if ('who' in rules) html = withLine(html, WHO_LINE, rules.who ? 'pocket:assignees' : null);
+  if ('close' in rules)
+    html = withLine(
+      html,
+      CLOSE_LINE,
+      CLOSE_LINE.test('pocket:close ' + rules.close) ? 'pocket:close ' + rules.close : null,
+    );
   return html;
+}
+/* When a checklist created at `created` closes: the first time after `created` that the clock reads `time` ("04:00").
+   A Shutdown started at 9 PM closes at 4 AM the next morning. On the night the clocks change, a time that doesn't
+   exist moves to the next one that does. */
+export function closeAt(created, time) {
+  const [h, m] = time.split(':').map(Number),
+    at = new Date(created);
+  at.setHours(h, m, 0, 0);
+  if (at <= new Date(created)) {
+    at.setDate(at.getDate() + 1);
+    at.setHours(h, m, 0, 0); // again, in case the first setHours landed in a missing hour and moved
+  }
+  return at;
+}
+/* "pocket:closed" marks a checklist Pocket closed at its close time, rather than one a person finished. It is written
+   with the finish, and removed with the close time when the checklist is reopened, so it isn't closed again. */
+const CLOSED_LINE = /^pocket:closed$/i;
+export const isClosedDesc = html => !!markLines(parseFragment(html || ''), CLOSED_LINE).length;
+export const withClosed = (html, on) =>
+  withRules(withLine(html, CLOSED_LINE, on ? 'pocket:closed' : null), on ? {} : { close: null });
+// Whether open checklist `run` is past its close time at `now`.
+export function pastClose(run, now = Date.now()) {
+  const { close } = runRules(run?.description);
+  return !!close && !run.done && isSet(run.created) && +now >= +closeAt(run.created, close);
 }
 // Any line of Pocket's, including one that a newer Pocket writes and this one does not know. An older copy still
 // installed somewhere must not show such a line as a note, or lose it when the notes are edited.
