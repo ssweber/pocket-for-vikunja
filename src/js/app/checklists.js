@@ -6,6 +6,7 @@ import { htmlToText, parseFragment } from '../html.js';
 import {
   allComments,
   CHECKLIST_MARK,
+  closedAt,
   comesRound,
   draftSteps,
   endedOf,
@@ -14,6 +15,7 @@ import {
   isTemplateLabel,
   notesOnly,
   parseStep,
+  pastClose,
   problemText,
   roleOf,
   runRules,
@@ -396,7 +398,28 @@ export default {
           new URLSearchParams({ filter: 'done = false', filter_timezone: TZ, expand: 'comment_count' }),
       );
     this.change(w => w.read(list, TASK_COUNT, at));
-    return list;
+    return this.closeOverdue(list);
+  },
+  /* Close the checklists in `list`, the open tasks of a checklist project, that are past their close time (pastClose),
+     and return the rest. A phone that can write does it as it reads them, so a checklist left open overnight is dated
+     to its last step done before the close, not to a step ticked the next morning. One already closing in the outbox
+     is left out without a second close. */
+  closeOverdue(list) {
+    const now = Date.now(),
+      over = new Set();
+    for (const t of list) {
+      if (!this.isRunTask(t) || !pastClose(t, now)) continue;
+      const run = this.withOps(t.id, t);
+      if (run.done) {
+        over.add(t.id); // closing already
+        continue;
+      }
+      if (!pastClose(run, now) || !this.canWrite(t.project_id)) continue; // reopened here, or read only
+      over.add(t.id);
+      const asOf = closedAt(run);
+      this.act({ op: 'finish', task: t.id, run: t.id, closed: true, ...(asOf && { asOf }) }, true).catch(() => {});
+    }
+    return over.size ? list.filter(t => !over.has(t.id)) : list;
   },
   // Load each checklist project with its templates and open checklists.
   async loadChecklists(seq) {

@@ -159,6 +159,22 @@ const CLOSED_LINE = /^pocket:closed$/i;
 export const isClosedDesc = html => !!markLines(parseFragment(html || ''), CLOSED_LINE).length;
 export const withClosed = (html, on) =>
   withRules(withLine(html, CLOSED_LINE, on ? 'pocket:closed' : null), on ? {} : { close: null });
+// The time of the last of `steps` done from `from` to before `to` (ms), as an ISO string, or null when none was.
+export function lastDoneIn(steps, from, to) {
+  const times = steps
+    .filter(s => s.done && isSet(s.done_at))
+    .map(s => Date.parse(s.done_at))
+    .filter(t => t >= from && t < to);
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
+// When checklist `run`, as Vikunja gives it with its steps, is dated once closed: its last step done before its close
+// time. Null when it has no close time or no step was done before it.
+export function closedAt(run) {
+  const { close } = runRules(run?.description);
+  return close && isSet(run.created)
+    ? lastDoneIn(stepsOf(run), Date.parse(run.created), +closeAt(run.created, close))
+    : null;
+}
 // Whether open checklist `run` is past its close time at `now`.
 export function pastClose(run, now = Date.now()) {
   const { close } = runRules(run?.description);

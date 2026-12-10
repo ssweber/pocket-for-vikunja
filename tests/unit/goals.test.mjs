@@ -340,6 +340,25 @@ test("the goals are scored from each template's copies: finished checklists only
   assert.deepEqual(finishTimes(runs).length, 3, "`all` holds every template's checklists");
 });
 
+test('a checklist Pocket closed at its close time counts toward the goal only if a step was done in it', t => {
+  clock(t);
+  const closed = { description: '<p>pocket:close 04:00</p><p>pocket:closed</p>' },
+    runs = finishedRuns([
+      {
+        id: 1,
+        related_tasks: {
+          copiedto: [
+            copy(10, at(23), { ...closed, percent_done: 0.5 }),
+            copy(11, at(24), { ...closed, percent_done: 0 }),
+          ],
+        },
+      },
+    ]);
+  assert.deepEqual(Object.keys(runs), ['10']);
+  const shown = [{ id: 12, done: true, done_at: at(25).toISOString(), ...closed, percent_done: 0 }];
+  assert.deepEqual(finishTimes(runs, shown), [at(23).toISOString()], 'nor one just closed on this phone');
+});
+
 test('the goals read back 12 weeks, from the start of the day', t => {
   clock(t);
   const from = new Date(2026, 10, 26 - GOAL_DAYS);

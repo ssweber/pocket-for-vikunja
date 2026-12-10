@@ -6,7 +6,7 @@ import { addDays, isSet, plainReminders, repeats, startOfDay } from '../dates.js
 import { pctOf } from '../progress.js';
 import { CANCEL } from '../sync.js';
 import { ZERO } from '../util.js';
-import { closeAt, DONE_MARK, runRules, SKIP_MARK, stepsOf, withClosed } from '../checklists.js';
+import { closedAt, DONE_MARK, lastDoneIn, SKIP_MARK, stepsOf, withClosed } from '../checklists.js';
 import { FINISHED_MEANWHILE, OP_WORDS } from '../messages.js';
 import { MOVED } from '../tasks.js';
 import { backOf, changed, comment, figure, mark, patch, tick, unmark, untick } from './stages.js';
@@ -175,21 +175,15 @@ export const undone = {
 /* A checklist finished on the day most of its steps were done (`asOf`, finishDay) gets the time the last step was done
    on that day, as Vikunja has it, read once. Vikunja ignores a done_at an app sends, so the plugin's relay writes it
    (setDoneAt, pocket/main.go). A plugin without that route answers 404, and the checklist stays finished as Vikunja
-   marked it.
-   A checklist closed at its close time (`closed`) gets the time of the last step done before that time instead. */
+   marked it. A checklist closed at its close time (`closed`, closedAt) gets the time of the last step done before
+   that time instead. */
 const backdate = async (a, c) => {
   if (!a.asOf && !a.closed) return;
   const body = await c.once('asOf', async () => {
     const t = await c.read('/tasks/' + a.task),
-      { close } = runRules(t.description);
-    if (a.closed && (!close || !isSet(t.created))) return null;
-    const from = a.closed ? Date.parse(t.created) : +startOfDay(new Date(a.asOf)),
-      to = a.closed ? +closeAt(t.created, close) : +addDays(from, 1),
-      times = stepsOf(t)
-        .filter(s => s.done && isSet(s.done_at))
-        .map(s => Date.parse(s.done_at))
-        .filter(t => t >= from && t < to);
-    return times.length ? { done_at: new Date(Math.max(...times)).toISOString() } : null;
+      from = +startOfDay(new Date(a.asOf)),
+      at = a.closed ? closedAt(t) : lastDoneIn(stepsOf(t), from, +addDays(from, 1));
+    return at ? { done_at: at } : null;
   });
   if (!body) return;
   try {

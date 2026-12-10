@@ -712,6 +712,42 @@ test("a finished checklist counts its steps' skips and comments when they have m
   assert.deepEqual(cl.ended[1], { skipped: 1, comments: 59 });
 });
 
+/* A Shutdown started at 9 PM with a close time of 4 AM, with a step done that evening and one ticked by mistake the
+   next morning, and a checklist started this morning. Reading them at 9 AM closes the first, dated to the evening's
+   step, and leaves it out of the open checklists. */
+test('reading the open checklists closes one past its close time, dated to its last step done before the close', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 9, 9) });
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString(),
+    run = (id, created, subtask = []) => ({
+      id,
+      project_id: 7,
+      title: 'Shutdown · #' + id,
+      done: false,
+      created,
+      description: '<p>pocket:run</p><p>pocket:close 04:00</p>',
+      related_tasks: { copiedfrom: [{ id: 99 }], subtask },
+    });
+  const late = run(1, at(8, 21), [
+    { id: 2, done: true, done_at: at(8, 22) },
+    { id: 3, done: true, done_at: at(9, 8) },
+  ]);
+  const app = await loaded(null, [late, run(4, at(9, 7))], (path, query) =>
+      query.get('filter')?.startsWith('done = true') ? { items: [], total_pages: 1 } : null,
+    ),
+    acts = [];
+  app.act = async f => (acts.push(f), {});
+  const [cl] = await app.readChecklists(x => x);
+  assert.deepEqual(acts, [{ op: 'finish', task: 1, run: 1, closed: true, asOf: at(8, 22) }]);
+  assert.deepEqual(
+    cl.runs.map(x => x.id),
+    [4],
+  );
+  app.perms = { 7: 0 };
+  acts.length = 0;
+  await app.readChecklists(x => x);
+  assert.deepEqual(acts, [], 'a phone that can only read leaves it open');
+});
+
 test("a template's row scores its goal from its copies, and counts a checklist just finished on this phone", async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 26, 15) }); // a Thursday
   const at = day => new Date(2026, 10, day, 9).toISOString(),
