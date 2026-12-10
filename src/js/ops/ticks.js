@@ -6,7 +6,7 @@ import { addDays, isSet, plainReminders, repeats, startOfDay } from '../dates.js
 import { pctOf } from '../progress.js';
 import { CANCEL } from '../sync.js';
 import { ZERO } from '../util.js';
-import { DONE_MARK, SKIP_MARK, stepsOf } from '../checklists.js';
+import { closedAt, DONE_MARK, lastDoneIn, SKIP_MARK, stepsOf, withClosed } from '../checklists.js';
 import { FINISHED_MEANWHILE, OP_WORDS } from '../messages.js';
 import { MOVED } from '../tasks.js';
 import { backOf, changed, comment, figure, mark, patch, tick, unmark, untick } from './stages.js';
@@ -175,17 +175,15 @@ export const undone = {
 /* A checklist finished on the day most of its steps were done (`asOf`, finishDay) gets the time the last step was done
    on that day, as Vikunja has it, read once. Vikunja ignores a done_at an app sends, so the plugin's relay writes it
    (setDoneAt, pocket/main.go). A plugin without that route answers 404, and the checklist stays finished as Vikunja
-   marked it. */
+   marked it. A checklist closed at its close time (`closed`, closedAt) gets the time of the last step done before
+   that time instead. */
 const backdate = async (a, c) => {
-  if (!a.asOf) return;
+  if (!a.asOf && !a.closed) return;
   const body = await c.once('asOf', async () => {
-    const from = +startOfDay(new Date(a.asOf)),
-      to = +addDays(from, 1),
-      times = stepsOf(await c.read('/tasks/' + a.task))
-        .filter(s => s.done && isSet(s.done_at))
-        .map(s => Date.parse(s.done_at))
-        .filter(t => t >= from && t < to);
-    return times.length ? { done_at: new Date(Math.max(...times)).toISOString() } : null;
+    const t = await c.read('/tasks/' + a.task),
+      from = +startOfDay(new Date(a.asOf)),
+      at = a.closed ? closedAt(t) : lastDoneIn(stepsOf(t), from, +addDays(from, 1));
+    return at ? { done_at: at } : null;
   });
   if (!body) return;
   try {
@@ -194,16 +192,33 @@ const backdate = async (a, c) => {
     if (e.status !== 404) throw e;
   }
 };
+/* A checklist closed at its close time gets the "pocket:closed" line before it is marked done, so no phone sees it
+   done without the line. Nobody finished it, so it gets no ✅. Reopening a closed checklist removes the line and its
+   close time first, so no phone sees it open and past its close time and closes it again. Each body is worked out
+   once from Vikunja's notes, so a retry sends the same one. Neither has an Undo: reopening a closed checklist can't
+   give back the close time without it closing again at once. */
+const closedNotes = on => async (a, c) =>
+  patch(
+    a,
+    c,
+    await c.once('notes', async () => ({
+      description: withClosed((await c.read('/tasks/' + a.task)).description, on),
+    })),
+  );
+const finishApply = (t, a) =>
+  a.closed
+    ? { ...t, done: true, done_at: a.asOf || a.at, description: withClosed(t.description, true) }
+    : { ...doneBy(DONE_MARK)(t, a), ...(a.asOf && { done_at: a.asOf }) };
 // finishRun and reopenRun redraw the checklist's screen themselves. Each is the other's Undo.
 export const finish = {
-  apply: (t, a) => ({ ...doneBy(DONE_MARK)(t, a), ...(a.asOf && { done_at: a.asOf }) }),
-  stages: [tick, mark(DONE_MARK), backdate],
+  apply: finishApply,
+  stages: a => (a.closed ? [closedNotes(true), tick, backdate] : [tick, mark(DONE_MARK), backdate]),
   answered: () => {},
-  invert: a => ({ op: 'reopen', task: a.task, run: a.run ?? null }),
-  merge: cancels('reopen'),
+  invert: a => (a.closed ? null : { op: 'reopen', task: a.task, run: a.run ?? null }),
+  merge: (older, newer) => (older.closed || newer.closed ? null : cancels('reopen')(older, newer)),
   refusal: gone,
   ...OP_WORDS.finish,
-  asks: ['asOf'],
+  asks: ['asOf', 'closed'],
   saw: ['label'],
   on: null,
   keepReads: null,
@@ -219,14 +234,17 @@ export const finish = {
   replyOnly: ticked,
 };
 export const reopen = {
-  apply: notDone,
-  stages: [untick, unmark],
+  apply: (t, a) => ({
+    ...notDone(t, a),
+    ...(a.closed && { description: withClosed(t.description, false) }),
+  }),
+  stages: a => (a.closed ? [closedNotes(false), untick, unmark] : [untick, unmark]),
   answered: () => {},
-  invert: a => ({ op: 'finish', task: a.task, run: a.run ?? null }),
-  merge: cancels('finish'),
+  invert: a => (a.closed ? null : { op: 'finish', task: a.task, run: a.run ?? null }),
+  merge: (older, newer) => (older.closed || newer.closed ? null : cancels('finish')(older, newer)),
   refusal: gone,
   ...OP_WORDS.reopen,
-  asks: [],
+  asks: ['closed'],
   saw: ['label'],
   on: null,
   keepReads: null,

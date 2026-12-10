@@ -710,6 +710,12 @@ export const rowLineSaid = (text, action, stays) =>
 export const doneRepeats = (title, next = '') => `Done: ${title}. It repeats${next ? ', ' + next : ''}`;
 // The same in a task's sheet, where the title is on screen already.
 export const repeatsNext = next => (next ? 'Repeats · ' + next : 'Done — repeats');
+// A checklist's close time ("04:00", closeAt) as its template's setting shows it: "4:00 AM", or Off for none.
+export const closeTimeText = time => (time ? fmtTime(new Date(2000, 0, 1, ...time.split(':').map(Number))) : 'Off');
+// An open checklist's row: when it closes (closeAt).
+export const closesText = d => 'Closes ' + fmtTime(d);
+// A checklist Pocket finished at its close time, on its row and on its screen in place of Finished.
+export const AUTO_CLOSED = 'Auto-closed';
 // A checklist finished, named by `title` where nothing else on screen names it. `wait` is sendActs' result when the
 // finish waits (sentLater). `asOf` is the earlier day it was finished on (finishDay).
 export const finishedText = (title = '', wait = null, asOf = null) => {

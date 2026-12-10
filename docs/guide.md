@@ -122,6 +122,8 @@ A template is a procedure your team repeats. Starting it creates a checklist, wh
 
 **Goals.** A template can have a goal: how many checklists to finish a day, on which weekdays. Set it in the template's sheet, under the switches. The template's row on Checklists then shows the week so far, and the streak once the goal has been met 3 days in a row. A day when nobody finished any checklist in the project is a day off, and doesn't break the streak. **Copy goals**, beside the project's name, copies the week as text, with the time each checklist was finished. On a Monday it copies last week.
 
+**Close at.** A template can have a close time, such as 4:00 AM, set in its sheet under the switches. A checklist still open at that time is finished the next time someone opens Pocket. Its open steps stay not done. Pocket dates it to the last step done before the close, so a step ticked the next morning doesn't move it to the next day. Its row says **Auto-closed**. A checklist closed with no step done doesn't count toward the goal. Reopening an auto-closed checklist removes its close time.
+
 **During a checklist.**
 
 - A comment typed on a step is posted with **Done**, or saved as the reason with **Skip**.

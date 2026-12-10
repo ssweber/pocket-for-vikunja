@@ -21,6 +21,7 @@ import {
   parseStep,
   plainRun,
   runParts,
+  isClosedDesc,
   runRules,
   plainStep,
   problemText,
@@ -39,6 +40,7 @@ import { stepAnswers } from '../asks.js';
 import { packParsed, sync, uuid7 } from '../sync.js';
 import { opened, saved } from '../lists.js';
 import {
+  AUTO_CLOSED,
   completeAsk,
   deleteRunAsk,
   deleteStepAsk,
@@ -663,7 +665,8 @@ export default {
     // Show who started the run in its summary and menu. The top row's slot shows who the run is for.
     const started = startedText(this.runStarter(run), run.created, { now: new Date(now) });
     const finished = !!run.done,
-      asOf = finished ? null : (finishDay(steps, now)?.toISOString() ?? null);
+      // With a close time, the close dates the checklist, so no earlier day is offered.
+      asOf = finished || rules.close ? null : (finishDay(steps, now)?.toISOString() ?? null);
     // Show the finish card when the run is finished or every step is done. Tapping a listed step can still open
     // its card.
     const step = (allDone || finished) && r.at === null ? null : steps[at] || null;
@@ -677,6 +680,8 @@ export default {
       at,
       step,
       finished,
+      // The finished card's heading: Auto-closed when Pocket closed it at its close time.
+      finishedHead: finished && isClosedDesc(run.description) ? AUTO_CLOSED : 'Finished',
       // The earlier day it can be finished on (finishDay), and the finish card's words.
       asOf,
       finishAsk: completeAsk({ title: '', run: true, asOf }),
@@ -1010,7 +1015,8 @@ export default {
   // Reopen a finished checklist. Called from Undo after finishing, or from Reopen in the checklist's ⋯ menu.
   async reopenRun(id) {
     this.closeSheet(true);
-    const r = await this.act({ op: 'reopen', task: id, run: id });
+    const closed = isClosedDesc(this.shownAs(id)?.description);
+    const r = await this.act({ op: 'reopen', task: id, run: id, ...(closed && { closed }) });
     if (r.status === 'error') return;
     if (this.route.name === 'run' && this.route.id === id) this.render();
     else this.openRun(id);

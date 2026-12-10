@@ -100,6 +100,23 @@ export const SAMPLES = {
     fields: { op: 'finish', task: 1, run: 1, asOf: D10 },
     made: v => v.task(1).done && v.task(1).reactions['✅'].length === 1 && v.task(1).done_at === D10,
   },
+  // Started the evening before, with a close time of 4 AM. Step 3 was done after it, so the close dates it to step 2.
+  close: {
+    op: 'finish',
+    tasks: checklist({
+      1: { created: '2026-10-08T21:00:00.000Z', description: '<p>pocket:close 04:00</p>' },
+      2: { done: true, done_at: D9 },
+      3: { done: true, done_at: '2026-10-09T23:00:00.000Z' },
+    }),
+    fields: { op: 'finish', task: 1, run: 1, closed: true },
+    made: v => v.task(1).done && !v.task(1).reactions['✅'] && v.task(1).description.includes('pocket:closed'),
+  },
+  reopenClosed: {
+    op: 'reopen',
+    tasks: checklist({ 1: { done: true, description: '<p>pocket:close 04:00</p><p>pocket:closed</p>' } }),
+    fields: { op: 'reopen', task: 1, run: 1, closed: true },
+    made: v => !v.task(1).done && !v.task(1).description.includes('pocket:close'),
+  },
   reopen: {
     tasks: checklist({ 1: { done: true, reactions: { '✅': [ME] } } }),
     fields: { op: 'reopen', task: 1, run: 1 },

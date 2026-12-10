@@ -23,7 +23,8 @@ import { dayGroup, saved, todayGroups, viewKey } from '../../src/js/lists.js';
 import { sync, uuid7 } from '../../src/js/sync.js';
 import { movedFrom, OPS } from '../../src/js/ops/index.js';
 import { figure } from '../../src/js/ops/stages.js';
-import { vikunjaNext } from '../../src/js/checklists.js';
+import { isClosedDesc, runRules, vikunjaNext } from '../../src/js/checklists.js';
+import { checklist } from './samples.mjs';
 import { lastSaid, lostOnce, noConnection, reached, sender } from './ops-helpers.mjs';
 
 const sub = (id, more = {}) => ({
@@ -906,6 +907,31 @@ test("finishing a checklist puts the user's ✅ on it, and reopening it takes th
   assert.deepEqual([v.task(1).done, v.task(1).reactions['✅'].map(u => u.id)], [true, [1]]);
   await sendStages(app, { op: 'reopen', task: 1, run: 1 });
   assert.deepEqual([v.task(1).done, v.task(1).reactions['✅']], [false, []]);
+});
+/* A Shutdown started at 9 PM with a close time of 4 AM. One step was done that evening, and one was ticked by mistake
+   the next morning. Closing it dates it to the evening's step, and reopening it removes the close time. */
+test('closing a checklist dates it to the last step done before its close time, with no ✅, and reopening it keeps it open', async t => {
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString(),
+    { v } = listed(
+      t,
+      checklist({
+        1: { created: at(8, 21), description: '<p>pocket:run</p><p>pocket:close 04:00</p>' },
+        2: { done: true, done_at: at(8, 22) },
+        3: { done: true, done_at: at(9, 8) },
+      }),
+    );
+  const app = component(tasks, actions, { keepTick() {} });
+  await sendStages(app, { op: 'finish', task: 1, run: 1, closed: true });
+  const run = v.task(1);
+  assert.deepEqual(
+    [run.done, Date.parse(run.done_at), run.reactions['✅'] || [], isClosedDesc(run.description)],
+    [true, Date.parse(at(8, 22)), [], true],
+  );
+  await sendStages(app, { op: 'reopen', task: 1, run: 1, closed: true });
+  assert.deepEqual(
+    [v.task(1).done, isClosedDesc(v.task(1).description), runRules(v.task(1).description).close],
+    [false, false, null],
+  );
 });
 /* Lines that quick add sent done, placed on Today as placeSent places them. Task 2 repeats, so Vikunja has moved it on
    to its next date, and its row shows it done at the date it was made with until the batch clears. */

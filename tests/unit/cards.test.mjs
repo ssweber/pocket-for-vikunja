@@ -1812,6 +1812,16 @@ test('a checklist mostly done yesterday offers that day on its finish card and f
   assert.equal(app.runView.finishAsk.yes, 'Finish checklist');
 });
 
+test('a checklist with a close time offers no earlier day, because the close dates it', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 23, 12) }); // Monday
+  const app = runScreen();
+  Object.assign(app.runTask, { description: '<p>pocket:close 04:00</p>' });
+  stepsOn(app).forEach((s, i) =>
+    Object.assign(s, { done: i < 3, done_at: i < 3 ? new Date(2026, 10, 22, 9 + i).toISOString() : s.done_at }),
+  );
+  assert.equal(app.runView.asOf, null);
+});
+
 test('a checklist’s add box adds after the last step, or after the step it is under, and then moves under what was added', async () => {
   const app = runScreen(),
     added = [],

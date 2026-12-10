@@ -2,7 +2,7 @@
    template's description, "pocket:goal mon-fri 4 since 2026-11-23", `since` being the day the goal was first set. The
    times the template's checklists were finished give the week's score, which its row and Copy goals show, and its
    streak. Days are local, as in dates.js. */
-import { markLines, templateName, withLine } from './checklists.js';
+import { isClosedDesc, markLines, templateName, withLine } from './checklists.js';
 import { addDays, doneWeek, fmtTime, isSet, startOfDay } from './dates.js';
 import { parseFragment } from './html.js';
 import { GOAL } from './messages.js';
@@ -67,19 +67,28 @@ export function withGoal(html, goal, now = new Date()) {
   return withLine(html, GOAL_LINE, goalMark({ days, count, since: old ? sinceOf(old, now) : dayKey(now) }));
 }
 
+// Whether finished checklist `t` counts toward its goal. One Pocket closed at its close time with no step done doesn't.
+const counts = t => !isClosedDesc(t.description) || t.percent_done > 0;
 // How far back Checklists reads finished checklists for the goals: 12 weeks, which is as long as a streak can reach.
 export const GOAL_DAYS = 84;
 /* The checklists finished from a project's templates in the GOAL_DAYS before `now`, read from each template's copies
    as Vikunja lists them (copiedto), so they need no request of their own. Returns {id: {from, at}}, `from` being the
    template's id and `at` the finish time as Vikunja gives it. A copy counts once it is done and no longer has a
    template's title: a checklist is renamed "Walkabout · Nov 26 · #3" as it starts. A template duplicated in Vikunja's
-   web app, or a start that stopped before the rename, keeps "TEMPLATE: …". Vikunja lists copies without labels. */
+   web app, or a start that stopped before the rename, keeps "TEMPLATE: …". Vikunja lists copies without labels.
+   A checklist closed with no step done doesn't count (counts). */
 export function finishedRuns(templates, now = new Date()) {
   const from = addDays(startOfDay(now), -GOAL_DAYS),
     out = {};
   for (const t of templates || [])
     for (const c of t.related_tasks?.copiedto || [])
-      if (c.done && isSet(c.done_at) && new Date(c.done_at) >= from && templateName(c.title) === String(c.title || ''))
+      if (
+        c.done &&
+        isSet(c.done_at) &&
+        new Date(c.done_at) >= from &&
+        templateName(c.title) === String(c.title || '') &&
+        counts(c)
+      )
         out[c.id] = { from: t.id, at: c.done_at };
   return out;
 }
@@ -91,7 +100,7 @@ export function finishTimes(runs, shown = [], from = null) {
   for (const [id, r] of Object.entries(runs || {})) if (from == null || r.from === from) at.set(+id, r.at);
   for (const t of shown) {
     if (from != null && t.related_tasks?.copiedfrom?.[0]?.id !== from) continue;
-    if (!t.done) at.delete(t.id);
+    if (!t.done || !counts(t)) at.delete(t.id);
     else if (isSet(t.done_at)) at.set(t.id, t.done_at);
   }
   return [...at.values()];

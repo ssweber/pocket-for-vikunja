@@ -30,6 +30,8 @@ Pocket keeps its own records as lines in descriptions. Pocket hides any line sta
 | `pocket:wait` | A template's or checklist's description | **Enforce step times** is on. |
 | `pocket:in-order` | A template's or checklist's description | **Enforce step order** is on. |
 | `pocket:assignees` | A template's or checklist's description | **Enforce step assignees** is on. |
+| `pocket:close 04:00` | A template's or checklist's description | The checklist closes at 4:00 AM, 24-hour local time. Reopening an auto-closed checklist removes the line. |
+| `pocket:closed` | A checklist's description | Pocket finished the checklist at its close time. Nobody ticked it, so it has no ✅. |
 | `pocket:goal mon-fri 4 since 2026-11-23` | A template's description | The template's goal: 4 checklists finished a day, Monday to Friday, first set on Nov 23, 2026. A checklist doesn't copy it. |
 | `pocket:run` | A checklist's description | The task is a checklist. |
 | `pocket:step Preheat T#10m` | A checklist step's description | The template step it was copied from. |
@@ -37,7 +39,7 @@ Pocket keeps its own records as lines in descriptions. Pocket hides any line sta
 | `pocket:ask …` | A step's description | An ask. See [Asks](#asks). |
 | `pocket:answer` | The last line of a comment | The comment holds answers. See [Answers](#answers). |
 
-A checklist copies `pocket:wait`, `pocket:in-order` and `pocket:assignees` when it starts, so changing the template's switches changes only later checklists.
+A checklist copies `pocket:wait`, `pocket:in-order`, `pocket:assignees` and `pocket:close` when it starts, so changing the template's switches changes only later checklists.
 
 ## Timers
 
@@ -107,4 +109,4 @@ The plugin passes Pocket's changes to Vikunja's API as the signed-in user, so Vi
 
 - **The `pocket_relay` table.** It keeps Vikunja's answer to each change for 31 days, so a change sent twice is made once. The answers include the tasks they changed. Removing the plugin leaves the table in place, and it can be dropped.
 - **Step due dates**, with `steptimes: true`. When a step is marked done, the plugin sets the due date and a reminder on each step timed from it, at the completion time plus the timer. Marking the step incomplete clears them. It writes only incomplete steps of that checklist, only when the date changes, and leaves the task's modified time alone. The code is `writeStepDueDates` in [`pocket/main.go`](../pocket/main.go). The [guide](guide.md#step-times) lists its limits.
-- **A checklist's done time**, when the user finishes a checklist on the day most of its steps were done. The plugin moves the checklist's `done_at` back to the time its last step on that day was marked done. Vikunja's API can't set `done_at`. The plugin moves it only earlier, only on a done task the user can edit, and only to the time of one of its done subtasks. The code is `setDoneAt` in [`pocket/main.go`](../pocket/main.go).
+- **A checklist's done time**, when the user finishes a checklist on the day most of its steps were done, or when Pocket closes it at its close time. The plugin moves the checklist's `done_at` back to the time its last step on that day, or before the close, was marked done. Vikunja's API can't set `done_at`. The plugin moves it only earlier, only on a done task the user can edit, and only to the time of one of its done subtasks. The code is `setDoneAt` in [`pocket/main.go`](../pocket/main.go).

@@ -5,8 +5,10 @@ import './browser.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  closeAt,
   durText,
   finishDay,
+  isClosedDesc,
   inOrder,
   lockOf,
   placeBefore,
@@ -23,6 +25,8 @@ import {
   stepsOf,
   stepTimes,
   stepWords,
+  pastClose,
+  withClosed,
   withRules,
   parseStep,
 } from '../../src/js/checklists.js';
@@ -75,7 +79,7 @@ test('a timed step counts from the previous step, a named earlier step, or the s
 /* A checklist's settings are lines in its notes. The order line, "pocket:order", is not "pocket:in-order". Writing a
    setting leaves the notes and Pocket's other lines as they are. */
 test("a checklist's settings are read from its own lines, and writing one keeps the rest of its notes", () => {
-  const off = { wait: false, order: false, who: false };
+  const off = { wait: false, order: false, who: false, close: null };
   assert.deepEqual(runRules('<p>Wear gloves</p><p>pocket:order 3 4</p>'), off);
   assert.deepEqual(runRules('<p>pocket:wait</p><p>pocket:in-order</p>'), { ...off, wait: true, order: true });
   assert.deepEqual(runRules('<p>pocket:assignees</p>'), { ...off, who: true });
@@ -87,6 +91,73 @@ test("a checklist's settings are read from its own lines, and writing one keeps 
   assert.equal(withRules('<p>pocket:wait</p><p>pocket:in-order</p>', { wait: false }), '<p>pocket:in-order</p>');
   assert.equal(withRules('<p>Wear gloves</p>', { who: true }), '<p>Wear gloves</p><p>pocket:assignees</p>');
   assert.equal(withRules('<p>pocket:assignees</p><p>pocket:wait</p>', { who: false }), '<p>pocket:wait</p>');
+});
+
+test('a close time is read only as 24-hour time, and writing none removes it', () => {
+  assert.equal(runRules('<p>pocket:close 04:00</p>').close, '04:00');
+  assert.equal(runRules('<p>pocket:close 23:59</p>').close, '23:59');
+  for (const bad of ['4:00', '24:00', '04:60', '04:00 AM'])
+    assert.equal(runRules(`<p>pocket:close ${bad}</p>`).close, null);
+  assert.equal(withRules('<p>Wear gloves</p>', { close: '04:00' }), '<p>Wear gloves</p><p>pocket:close 04:00</p>');
+  assert.equal(withRules('<p>pocket:close 04:00</p>', { close: '05:30' }), '<p>pocket:close 05:30</p>');
+  assert.equal(withRules('<p>pocket:close 04:00</p><p>pocket:wait</p>', { close: null }), '<p>pocket:wait</p>');
+  assert.equal(
+    withRules('<p>pocket:wait</p>', { close: '4am' }),
+    '<p>pocket:wait</p>',
+    'a time not in 24-hour form is not written',
+  );
+});
+
+test('a checklist closes the first time after it was created that the clock reads its close time', () => {
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);
+  assert.deepEqual(closeAt(at(8, 21), '04:00'), at(9, 4), 'started at 9 PM, it closes at 4 AM the next morning');
+  assert.deepEqual(closeAt(at(9, 1), '04:00'), at(9, 4), 'started at 1 AM, it closes at 4 AM the same morning');
+  assert.deepEqual(closeAt(at(9, 4), '04:00'), at(10, 4), 'started at the close time, it closes a day later');
+  assert.deepEqual(closeAt(at(9, 9), '17:30'), at(9, 17, 30));
+});
+
+test('across a change of clocks, a checklist closes at the clock time, not 24 hours on', () => {
+  const was = process.env.TZ;
+  process.env.TZ = 'America/New_York'; // the clocks go forward at 2 AM on 8 March 2026, and back at 2 AM on 1 November
+  try {
+    assert.deepEqual(closeAt(new Date(2026, 2, 7, 21), '04:00'), new Date(2026, 2, 8, 4));
+    assert.deepEqual(closeAt(new Date(2026, 9, 31, 21), '04:00'), new Date(2026, 10, 1, 4));
+    assert.equal(
+      closeAt(new Date(2026, 2, 7, 21), '02:30').getHours(),
+      3,
+      'a time the clocks skip moves to the hour after',
+    );
+    assert.deepEqual(
+      closeAt(new Date(2026, 2, 8, 5), '02:30'),
+      new Date(2026, 2, 9, 2, 30),
+      'the day after the skipped hour, the time is 2:30 again',
+    );
+  } finally {
+    if (was === undefined) delete process.env.TZ;
+    else process.env.TZ = was;
+  }
+});
+
+test('an open checklist with a close time is past it once the time comes, and a closed one is marked', () => {
+  const run = {
+    done: false,
+    created: new Date(2026, 11, 8, 21).toISOString(),
+    description: '<p>pocket:close 04:00</p>',
+  };
+  assert.equal(pastClose(run, new Date(2026, 11, 9, 3, 59)), false);
+  assert.equal(pastClose(run, new Date(2026, 11, 9, 4)), true);
+  assert.equal(pastClose({ ...run, done: true }, new Date(2026, 11, 10)), false, 'a finished checklist');
+  assert.equal(pastClose({ ...run, description: '' }, new Date(2026, 11, 10)), false, 'no close time');
+  const closed = withClosed(run.description, true);
+  assert.equal(isClosedDesc(closed), true);
+  assert.equal(runRules(closed).close, '04:00');
+  const reopened = withClosed(closed, false);
+  assert.equal(isClosedDesc(reopened), false);
+  assert.equal(
+    runRules(reopened).close,
+    null,
+    'reopening removes the close time, so the checklist is not closed again',
+  );
 });
 
 /* The rules for when a step can be ticked (lockOf). Mix the dough is done at t0. Shape the loaves is due 20 minutes
@@ -639,6 +710,42 @@ test("a finished checklist counts its steps' skips and comments when they have m
   });
   const [cl] = await app.readChecklists(t => t);
   assert.deepEqual(cl.ended[1], { skipped: 1, comments: 59 });
+});
+
+/* A Shutdown started at 9 PM with a close time of 4 AM, with a step done that evening and one ticked by mistake the
+   next morning, and a checklist started this morning. Reading them at 9 AM closes the first, dated to the evening's
+   step, and leaves it out of the open checklists. */
+test('reading the open checklists closes one past its close time, dated to its last step done before the close', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 9, 9) });
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString(),
+    run = (id, created, subtask = []) => ({
+      id,
+      project_id: 7,
+      title: 'Shutdown · #' + id,
+      done: false,
+      created,
+      description: '<p>pocket:run</p><p>pocket:close 04:00</p>',
+      related_tasks: { copiedfrom: [{ id: 99 }], subtask },
+    });
+  const late = run(1, at(8, 21), [
+    { id: 2, done: true, done_at: at(8, 22) },
+    { id: 3, done: true, done_at: at(9, 8) },
+  ]);
+  const app = await loaded(null, [late, run(4, at(9, 7))], (path, query) =>
+      query.get('filter')?.startsWith('done = true') ? { items: [], total_pages: 1 } : null,
+    ),
+    acts = [];
+  app.act = async f => (acts.push(f), {});
+  const [cl] = await app.readChecklists(x => x);
+  assert.deepEqual(acts, [{ op: 'finish', task: 1, run: 1, closed: true, asOf: at(8, 22) }]);
+  assert.deepEqual(
+    cl.runs.map(x => x.id),
+    [4],
+  );
+  app.perms = { 7: 0 };
+  acts.length = 0;
+  await app.readChecklists(x => x);
+  assert.deepEqual(acts, [], 'a phone that can only read leaves it open');
 });
 
 test("a template's row scores its goal from its copies, and counts a checklist just finished on this phone", async t => {

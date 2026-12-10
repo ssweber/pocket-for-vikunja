@@ -2017,3 +2017,18 @@ test('a finished checklist under Checklists shows when it finished, how many ste
     now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
   );
 });
+
+test('a checklist with a close time says when it closes, and once Pocket closed it, says Auto-closed', () => {
+  const app = component(views, claims),
+    created = new Date(2026, 11, 8, 21).toISOString(),
+    run = { id: 5, project_id: 7, created, description: '<p>pocket:run</p><p>pocket:close 04:00</p>' };
+  Object.assign(app, { checklistIds: new Set([7]), projById: new Map(), isRunTask: t => t.id === 5 });
+  const four = new Date(2026, 11, 9, 4).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  assert.deepEqual(
+    app.rowMeta({ ...run, done: false }, { depth: {} }).find(m => m.key === 'close')?.text,
+    'Closes ' + four,
+  );
+  const closed = { ...run, done: true, done_at: created, description: run.description + '<p>pocket:closed</p>' };
+  assert.deepEqual(app.rowMeta(closed, { depth: {}, ended: {} }).map(m => m.text)[0], 'Auto-closed');
+  assert.equal(app.rowMeta({ ...run, done: true, done_at: created }, { depth: {}, ended: {} })[0].key, 'at');
+});
