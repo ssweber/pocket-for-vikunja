@@ -59,6 +59,12 @@ export default {
     const slot = (t.assignees || []).length ? this.claimSlot(t, t.assignees, true) : null;
     return slot && { ...slot, label: this.forText(t) };
   },
+  /* Show who a card's parent is assigned to, with no action, or null when nobody is. A parent has no "+ me", so
+     people are assigned to it, and unassigned, in its sheet. A checklist's card shows who the checklist is for. */
+  headSlot(t) {
+    if (t.pending) return null;
+    return this.isRunTask(t) ? this.forSlot(t) : this.claimSlot(t, t.assignees || [], true);
+  },
   // Claims are hidden only when the project's access is known.
   onlyYou(pid) {
     return this.seenBy?.[pid] === 0;

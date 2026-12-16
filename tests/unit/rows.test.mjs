@@ -969,6 +969,25 @@ test('in a project only you can see, there is no "+ me" or picture of you, and a
   assert.equal(slot([], 1).can, true, 'a project shared with someone shows "+ me"');
 });
 
+test("a card's header shows who its parent is assigned to, with no + me and no tap", () => {
+  const me = { id: 1, username: 'alex' },
+    priya = { id: 2, username: 'priya' };
+  const app = component(claims);
+  Object.assign(app, { user: me, canWrite: () => true, seenBy: { 1: 2 }, forText: () => 'For you' });
+  app.isRunTask = t => t.id === 9;
+  const head = (f = {}) => app.headSlot({ id: 5, title: 'Get ready for the tasting', project_id: 1, ...f });
+  assert.equal(head(), null, 'a parent nobody has shows nothing, not "+ me"');
+  const mine = head({ assignees: [priya, me] });
+  assert.deepEqual(
+    [mine.users, mine.can, mine.mine],
+    [[me, priya], false, undefined],
+    'your own picture comes first and cannot be tapped to unassign you',
+  );
+  assert.equal(head({ assignees: [priya], pending: 'x' }), null, 'a parent waiting to be sent shows nothing');
+  const run = head({ id: 9, assignees: [me] });
+  assert.deepEqual([run.can, run.label], [false, 'For you'], 'a checklist shows who it is for');
+});
+
 test("a checklist step's box is square on every screen, and a subtask's box is round", () => {
   const app = component(runs),
     step = { id: 9 },

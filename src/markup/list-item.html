@@ -21,7 +21,8 @@
     <!-- include markup/task-row.html list -->
   </template>
   <!-- cardHead is calculated once per card. A screen reader reads the count, the progress and the project after the
-       title. On a project's list, holding the card moves it as it moves a row. The card is highlighted (lit,
+       title, then who the parent is assigned to. Their pictures are part of the button, so a tap on them opens the
+       parent, whose sheet changes them (headSlot). On a project's list, holding the card moves it as it moves a row. The card is highlighted (lit,
        quickadd.js) while the add box adds subtasks to it. -->
   <template x-for="[c, h] in [cardOf(t, g)].filter(Boolean).map(c => [c, cardHead(t, g)])" :key="0">
     <div class="day-card" role="group" :aria-label="h.title" :data-id="t.id" :data-gestures="rowGestures(g)"
@@ -33,7 +34,9 @@
         <template x-for="r in [c.ring].filter(Boolean)" :key="0">
           <!-- include markup/ring.html -->
         </template>
-        <button class="card-open" @click="openRow(t)"><span class="card-title" x-text="h.title"></span><span class="sr" x-text="h.said ? ', ' + h.said : ''"></span><template x-if="h.prio"><span class="bars" :class="'p' + h.prio" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></template><template x-if="h.due"><span class="due num" :class="h.due.cls" aria-hidden="true" x-text="h.due.text"></span></template><template x-if="h.color"><i class="dot" aria-hidden="true" x-style="{background: h.color}"></i></template></button>
+        <button class="card-open" @click="openRow(t)"><span class="card-title" x-text="h.title"></span><span class="sr" x-text="h.said ? ', ' + h.said : ''"></span><template x-if="h.prio"><span class="bars" :class="'p' + h.prio" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></template><template x-if="h.due"><span class="due num" :class="h.due.cls" aria-hidden="true" x-text="h.due.text"></span></template><template x-if="h.color"><i class="dot" aria-hidden="true" x-style="{background: h.color}"></i></template><template x-for="slot in [headSlot(t)].filter(Boolean)" :key="0"><span class="head-pics"><span class="sr" x-text="', ' + slot.label"></span><span class="pics" aria-hidden="true">
+          <!-- include markup/pics.html -->
+        </span></span></template></button>
       </div>
       <!-- A done task on Today, kept as the card of its open subtasks, says so under its title (c.head). The header's
            screen reader text already says it. -->

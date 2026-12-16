@@ -204,11 +204,13 @@ function sections() {
   });
   const sign = task({
     title: 'Repaint the sign',
+    assignees: [me],
     related_tasks: { subtask: [{ id: 721, done: true }, { id: 722, done: true }, { id: 723 }] },
   });
   const shelves = task({
     title: 'Stock the new shelves in the back room before the delivery comes',
     priority: 1,
+    assignees: [jamie, sam],
     related_tasks: { subtask: Array.from({ length: 14 }, (_, i) => ({ id: 731 + i, done: i < 12 })) },
   });
   // A task closed over a subtask that repeats, which keeps it on Today as that subtask's card.
@@ -223,6 +225,7 @@ function sections() {
   const tasting = task({
     title: 'Get ready for the coffee tasting',
     due_date: dayAt(0, 18, 30),
+    assignees: [jamie],
     priority: 2,
     related_tasks: { subtask: [{ id: 1401 }, { id: 1402 }, { id: 1403 }, { id: 1404 }] },
   });

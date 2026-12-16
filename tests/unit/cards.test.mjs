@@ -527,8 +527,8 @@ test('a card’s heading shows priority bars only when there is a priority, and 
       .cardHead({ ...urgent, assignees: [me] })
       .said.split(', ')
       .pop(),
-    'For you',
-    'a checklist for someone is announced with who it is for',
+    'Priority: Urgent',
+    "a checklist for someone leaves who it is for to the header's pictures (headSlot)",
   );
 });
 
