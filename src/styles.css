@@ -2103,6 +2103,29 @@ button.ring::after {
   position: relative;
   top: -1px;
 }
+/* The parent's assignees sit at the header's right, their right edge in line with the slots of the rows under it. The
+   pictures can't be tapped, so they are smaller than a row's and the user's own has no ring. That way they don't read
+   as a claim button. They take only their own width and leave the rest to the title. */
+.card-open:has(~ .claim) {
+  margin-right: 0;
+  padding-right: 0;
+}
+.card-head > .claim {
+  align-self: stretch;
+  align-items: flex-start;
+  height: auto;
+  min-width: 0;
+  margin: 0 -14px -6px 0;
+  padding: 11px 15px 0 0;
+}
+.card-head .pic .av {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+.card-head .pic.mine .av {
+  box-shadow: 0 0 0 2px var(--surface);
+}
 /* A done parent with open subtasks (on a project's list or Today) has its title struck through, like a done row's */
 .day-card.done .card-title {
   color: var(--muted);

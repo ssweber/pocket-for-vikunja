@@ -34,6 +34,10 @@
           <!-- include markup/ring.html -->
         </template>
         <button class="card-open" @click="openRow(t)"><span class="card-title" x-text="h.title"></span><span class="sr" x-text="h.said ? ', ' + h.said : ''"></span><template x-if="h.prio"><span class="bars" :class="'p' + h.prio" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></template><template x-if="h.due"><span class="due num" :class="h.due.cls" aria-hidden="true" x-text="h.due.text"></span></template><template x-if="h.color"><i class="dot" aria-hidden="true" x-style="{background: h.color}"></i></template></button>
+        <!-- Who the parent is assigned to, as pictures with no action (headSlot) -->
+        <template x-for="slot in [headSlot(t)].filter(Boolean)" :key="0">
+          <!-- include markup/claim-slot.html -->
+        </template>
       </div>
       <!-- A done task on Today, kept as the card of its open subtasks, says so under its title (c.head). The header's
            screen reader text already says it. -->
