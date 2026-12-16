@@ -338,7 +338,7 @@ export default {
      was started), small priority bars, a short due date and the project's colour dot. The due date is left out for a
      task due today with no time, under the Today heading. The dot shows on Today and in search, not on the project's
      own list. `said` is the text a screen reader reads: whether the task is done with subtasks still open, the ring's
-     count, the due date, the priority, and the project (for a checklist, who it is for). */
+     count, the due date, the priority, and the project. headSlot's label says who the parent is assigned to, or who a checklist is for. */
   cardHead(t, g) {
     const run = this.isRunTask(t),
       when = dueInfo(t.due_date),
@@ -348,7 +348,7 @@ export default {
       this.ringOf(t)?.said,
       when && (when.cls === 'overdue' ? 'Late: ' : 'Due ') + when.label,
       t.priority && 'Priority: ' + PRIOS[t.priority].label,
-      run ? ((t.assignees || []).length ? this.forText(t) : 'Checklist') : this.route.name !== 'project' && p?.title,
+      run ? !(t.assignees || []).length && 'Checklist' : this.route.name !== 'project' && p?.title,
     ];
     return {
       title: run ? runWithoutDay(t.title, t.created) : this.rowTitle(t),
