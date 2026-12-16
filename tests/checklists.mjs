@@ -1246,7 +1246,7 @@ try {
     await page.click('nav.tabs a[data-tab=today]');
     // The card shows the checklist's name and who it is for, then its next step with that step's countdown. Its steps are not separate rows.
     const card = page.locator(cardOf(`${TEMPLATE} · #`));
-    await expect(card.locator('.card-head .sr')).toContainText('For you', { timeout: 15000 });
+    await expect(card.locator('.card-head .head-pics .sr')).toContainText('For you', { timeout: 15000 });
     // The heading looks like a task card's. It shows the name without the start date, and nothing on the right
     // because the checklist has no due date.
     await expect(card.locator('.card-title')).toHaveText(dayless((await api('/tasks/' + first.id)).title));
@@ -1728,7 +1728,7 @@ try {
       const card = page.locator(`#view ${cardOf(dayless(title))}`),
         ring = card.locator('.card-head > .ring');
       await expect(card).toHaveClass(/\bopen\b/, { timeout: 15000 });
-      await expect(card.locator('.card-head .sr')).toContainText('For you');
+      await expect(card.locator('.card-head .head-pics .sr')).toContainText('For you');
       await expect(card.locator('.card-rows > .row .title > span:not(.sr)')).toHaveText(want);
       await expect(ring.locator('.n')).toHaveText('0/3');
       // The steps are on the card, not separate rows. Open counts every open task listed, the checklist and its steps.
