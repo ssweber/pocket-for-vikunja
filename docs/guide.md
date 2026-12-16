@@ -101,7 +101,7 @@ Every gesture is also in the task's **⋯** menu. Right-click a row, or press Sh
 - Only people who can see the project can be assigned. Typing `@` suggests them.
 - Assigning someone in the add box who can't see the project moves the task to a project they can see. That is the project the last task for them went to, or else the only one that fits. Tap the project's chip to undo.
 - Assigning never marks anything done. Whoever ticks the task is recorded.
-- A task with subtasks shows its own assignees as small pictures on its card. Change them in the task's sheet.
+- A parent task shows its assignees' pictures on its card. Change them in the task's sheet.
 - A checklist's row shows who it's for. Change it in the checklist's **⋯**. Vikunja notifies them once, not for each step.
 - To reassign one step, open the checklist's **⋯**, tap **Open as a task**, then tap the step.
 
